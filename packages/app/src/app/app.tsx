@@ -16,8 +16,8 @@ import { createSession } from "./session.js";
 import { createAudio, UNLOCK_EVENTS, type MusicTrack } from "../audio/index.js";
 import { AudioProvider } from "../audio/context.js";
 import { Announcements } from "./announcements.js";
-import type { WalletConnectPairing } from "./walletconnect-runtime.js";
 import { Launcher } from "./launcher.js";
+import type { ReownPickerState } from "./walletconnect-runtime.js";
 import { lazyScreen, retryOnce, ScreenBoundary } from "./lazy-screen.js";
 import { MusicButton } from "./music-button.js";
 import { appNotices, NoticeProvider } from "./notices.js";
@@ -111,7 +111,7 @@ export function App() {
     [connectReason, setConnectReason] = useState("");
   /* the choice the connect sheet is waiting on, from its press until the app it names has answered */
   const [waiting, setWaiting] = useState<AccountOption | null>(null);
-  const [pairing, showPairing] = useState<WalletConnectPairing | null>(null);
+  const [reownPicker, showReownPicker] = useState<ReownPickerState | null>(null);
   const [settings, setSettings] = useState(services.preferences.settings);
   /* dark follows the device until someone chooses (theme.ts) */
   const [darkChoice, setDarkChoice] = useState(() => readDarkChoice(services.preferences.storage)),
@@ -231,7 +231,9 @@ export function App() {
         );
         const chainId = 84532;
         const available = [createInjectedAccountProvider({ chainId })];
-        const projectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID?.trim();
+        const projectId =
+          import.meta.env.VITE_REOWN_PROJECT_ID?.trim() ||
+          import.meta.env.VITE_WALLETCONNECT_PROJECT_ID?.trim();
         if (projectId) {
           const { createWalletConnectAccountProvider } = await retryOnce(
             () => import("./walletconnect.js")
@@ -241,7 +243,7 @@ export function App() {
               const { loadWalletConnect } = await retryOnce(
                 () => import("./walletconnect-runtime.js")
               );
-              return loadWalletConnect(projectId, chainId, showPairing);
+              return loadWalletConnect(projectId, chainId, showReownPicker);
             }, chainId)
           );
         }
@@ -286,6 +288,7 @@ export function App() {
           setAlert(copy["connect.resumed"]);
         }
       } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
         closeConnect();
         setAlert(message(error, "connect.rejected"));
       } finally {
@@ -549,7 +552,7 @@ export function App() {
               </ScreenBoundary>
             </div>
           ) : null}
-          {connecting ? (
+          {connecting && !reownPicker?.open ? (
             <ScreenBoundary back={closeConnect}>
               <Suspense fallback={null}>
                 <ConnectSheet
@@ -557,10 +560,9 @@ export function App() {
                   discovering={discovering}
                   reason={connectReason}
                   waiting={waiting}
-                  pairing={pairing}
-                  busy={working}
+                  busy={working && !reownPicker}
                   choose={connectWith}
-                  cancel={closeConnect}
+                  cancel={reownPicker?.cancel ?? closeConnect}
                   run={run}
                 />
               </Suspense>

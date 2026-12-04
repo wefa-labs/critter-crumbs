@@ -181,7 +181,7 @@ Set the following variables in **Preview**, scoped to the rehearsal Git branch. 
 | `EAS_BALLOT_SCHEMA_UID`, `EAS_RESULT_SCHEMA_UID` | Exact UIDs printed by `bun run register-schemas --chain 84532` |
 | `BASE_RPC_URL` | Server-side Base Sepolia RPC |
 | `VITE_BASE_RPC_URL` | Browser-safe Base Sepolia RPC; any embedded token is public |
-| `VITE_WALLETCONNECT_PROJECT_ID` | Public Reown project ID. Allow the exact app origin in Reown and set this variable in Vercel before building. |
+| `VITE_REOWN_PROJECT_ID` | Public Reown project ID. Allow the exact app origin in Reown and set this variable in Vercel before building. Deployments that already set `VITE_WALLETCONNECT_PROJECT_ID` can keep using it. |
 | `MAINNET_RPC_URL` | Ethereum mainnet RPC for ENS, optional if ENS is not being exercised |
 
 Do not set `MOCK_SECRET`, Foundry account/password settings, or local dev overrides on Vercel. Hosted previews run with production-style runtime checks and cannot use mock mode. Use `bun run dev:local` for mock work.

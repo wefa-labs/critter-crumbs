@@ -49,11 +49,6 @@ const assets = [
     ),
     contentType: "text/plain",
   },
-  {
-    fileName: "licenses/qr-LICENSE.txt",
-    source: readFileSync(resolve(dirname(require.resolve("qr")), "LICENSE-MIT")),
-    contentType: "text/plain",
-  },
 ];
 
 export default defineConfig(({ command }) => ({
