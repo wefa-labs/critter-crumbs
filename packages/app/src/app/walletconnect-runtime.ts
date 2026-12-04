@@ -1,107 +1,48 @@
+import { createAppKit } from "@reown/appkit/core";
+import { base, baseSepolia } from "@reown/appkit/networks";
 import { EthereumProvider } from "@walletconnect/ethereum-provider";
-import encodeQR from "qr";
 import { copy } from "@critter-crumbs/shared";
 import type { BaseChainId } from "@critter-crumbs/core";
 import type { WalletConnectConnection } from "./walletconnect.js";
 
 const signingMethods = ["personal_sign", "eth_signTypedData_v4"];
-const deepLinkChoice = "WALLETCONNECT_DEEPLINK_CHOICE";
 const sessionPrefixKey = "critter-crumbs:walletconnect-session";
 type Provider = Awaited<ReturnType<typeof EthereumProvider.init>>;
 
-export interface ConnectionApp {
-  name: string;
-  native: string;
-}
-
-export interface WalletConnectPairing {
+export interface ReownPickerState {
+  open: boolean;
   cancel(): void;
-  code?: { uri: string; image: string; apps: PairingLink[] };
 }
 
-interface PairingLink {
-  name: string;
-  href: string;
-  remember(): void;
-}
-
-function rememberConnectionApp(app: ConnectionApp) {
-  try {
-    localStorage.setItem(deepLinkChoice, JSON.stringify({ name: app.name, href: app.native }));
-  } catch {
-    // Storage is optional. The member can switch apps by hand to confirm later signatures.
-  }
-}
-
-function parseConnectionApps(payload: unknown): ConnectionApp[] {
-  if (
-    !payload ||
-    typeof payload !== "object" ||
-    !("data" in payload) ||
-    !Array.isArray(payload.data)
-  )
-    return [];
-  return payload.data.flatMap((row: unknown) => {
-    if (
-      !row ||
-      typeof row !== "object" ||
-      !("name" in row) ||
-      !("mobile_link" in row) ||
-      typeof row.name !== "string" ||
-      typeof row.mobile_link !== "string"
-    )
-      return [];
-    const scheme = /^([a-z][a-z0-9+.-]*):\/\/[a-z0-9._~%/-]*$/i
-      .exec(row.mobile_link)?.[1]
-      ?.toLowerCase();
-    if (
-      !scheme ||
-      /^(https?|wss?|javascript|vbscript|data|blob|file|about|chrome|intent|tel|mailto|sms|facetime)$/.test(
-        scheme
-      )
-    )
-      return [];
-    const native = row.mobile_link.endsWith("/") ? row.mobile_link : `${row.mobile_link}/`;
-    return [{ name: row.name, native }];
-  });
-}
-
-async function mobileApps(projectId: string, chainId: BaseChainId, signal: AbortSignal) {
-  if (!matchMedia("(pointer: coarse)").matches && !/Android|iPhone|iPad/i.test(navigator.userAgent))
-    return [];
-  const url = new URL("https://api.web3modal.org/getWallets");
-  url.search = new URLSearchParams({
-    projectId,
-    st: "appkit",
-    sv: "html-core-1.8.19",
-    page: "1",
-    entries: "24",
-    chains: `eip155:8453,eip155:${chainId}`,
-  }).toString();
-  try {
-    const response = await fetch(url, { signal, referrerPolicy: "no-referrer" });
-    return response.ok ? parseConnectionApps(await response.json()) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function loadWalletConnect(
+export async function loadWalletConnect(
   projectId: string,
   chainId: BaseChainId,
-  showPairing: (pairing: WalletConnectPairing | null) => void
-): WalletConnectConnection {
+  showPicker: (state: ReownPickerState | null) => void
+): Promise<WalletConnectConnection> {
   const origin = window.location.origin;
+  const network = chainId === base.id ? base : baseSepolia;
+  const metadata = {
+    name: copy["app.name"],
+    description: copy["app.tagline"],
+    url: origin,
+    icons: [`${origin}/icons/critter-192.png`],
+  };
+  // AppKit renders and opens wallet links. The provider owns signing and cancellation.
+  const picker = createAppKit({
+    projectId,
+    networks: [network],
+    metadata,
+    manualWCControl: true,
+    features: { analytics: false, email: false, socials: [], swaps: false, onramp: false },
+    experimental_preferUniversalLinks: true,
+    themeVariables: { "--apkt-font-family": "system-ui, sans-serif" },
+  });
+  await picker.ready();
   const init = (customStoragePrefix: string) =>
     EthereumProvider.init({
       projectId,
       customStoragePrefix,
-      metadata: {
-        name: copy["app.name"],
-        description: copy["app.tagline"],
-        url: origin,
-        icons: [`${origin}/icons/critter-192.png`],
-      },
+      metadata,
       showQrModal: false,
       telemetryEnabled: false,
       chains: [chainId],
@@ -162,15 +103,22 @@ export function loadWalletConnect(
       const { provider } = connection;
       if (usableSession(provider)) return;
       if (provider.session) await provider.disconnect();
+      picker.resetWcConnection();
       const controller = new AbortController();
-      const cancel = () => controller.abort();
       const signal = controller.signal;
-      showPairing({ cancel });
-      try {
-        localStorage.removeItem(deepLinkChoice);
-      } catch {
-        // The QR code and mobile links also work with storage disabled.
-      }
+      const cancel = () => controller.abort();
+      let opened = false;
+      const stopWatching = picker.subscribeState(({ open }) => {
+        if (open && !opened) {
+          opened = true;
+          showPicker({ open: true, cancel });
+        } else if (!open && opened && !usableSession(provider)) {
+          cancel();
+        }
+      });
+      let opening: ReturnType<typeof picker.open> | undefined;
+      showPicker({ open: false, cancel });
+      let paired = false;
       let topic: string | undefined, observeProposal!: () => void;
       const proposed = new Promise<void>((resolve) => {
         observeProposal = resolve;
@@ -178,21 +126,9 @@ export function loadWalletConnect(
       const onUri = (uri: string) => {
         topic = /^wc:([a-f0-9]{64})@2\?/.exec(uri)?.[1];
         observeProposal();
-        if (!topic || signal.aborted) return;
-        const code = {
-          uri,
-          image: encodeQR(uri, "data-url", { scale: 4 }),
-          apps: [] as PairingLink[],
-        };
-        showPairing({ cancel, code });
-        void mobileApps(projectId, chainId, signal).then((entries) => {
-          const apps = entries.map((app) => ({
-            name: app.name,
-            href: `${app.native}wc?uri=${encodeURIComponent(uri)}`,
-            remember: () => rememberConnectionApp(app),
-          }));
-          if (!signal.aborted) showPairing({ cancel, code: { ...code, apps } });
-        });
+        if (!topic || signal.aborted || opening) return;
+        opening = picker.open({ uri });
+        void opening.catch((error: unknown) => controller.abort(error));
       };
       const discardCancelledSession = async () => {
         if (topic && provider.session?.pairingTopic === topic) await provider.disconnect();
@@ -208,6 +144,7 @@ export function loadWalletConnect(
         if (!usableSession(provider))
           throw new Error("Connection cannot sign on the selected chain");
         savedPrefix(connection.prefix);
+        paired = true;
       } finally {
         if (signal.aborted) {
           // The relay may settle an abandoned proposal later. Its provider owns a separate SDK
@@ -227,9 +164,17 @@ export function loadWalletConnect(
           void pending.then(discardCancelledSession, () => {}).catch(() => {});
         } else {
           provider.removeListener("display_uri", onUri);
-          cancel();
         }
-        showPairing(null);
+        stopWatching();
+        try {
+          if (opening) {
+            await opening.catch(() => {});
+            await picker.close();
+          }
+        } finally {
+          if (!paired) picker.resetWcConnection();
+          showPicker(null);
+        }
       }
     },
     disconnect,
