@@ -6,7 +6,6 @@ import type { BaseChainId } from "@critter-crumbs/core";
 import type { WalletConnectConnection } from "./walletconnect.js";
 
 const signingMethods = ["personal_sign", "eth_signTypedData_v4"];
-const deepLinkChoice = "WALLETCONNECT_DEEPLINK_CHOICE";
 const sessionPrefixKey = "critter-crumbs:walletconnect-session";
 type Provider = Awaited<ReturnType<typeof EthereumProvider.init>>;
 
@@ -104,6 +103,7 @@ export async function loadWalletConnect(
       const { provider } = connection;
       if (usableSession(provider)) return;
       if (provider.session) await provider.disconnect();
+      picker.resetWcConnection();
       const controller = new AbortController();
       const signal = controller.signal;
       const cancel = () => controller.abort();
@@ -118,11 +118,7 @@ export async function loadWalletConnect(
       });
       let opening: ReturnType<typeof picker.open> | undefined;
       showPicker({ open: false, cancel });
-      try {
-        localStorage.removeItem(deepLinkChoice);
-      } catch {
-        // The QR code and mobile links also work with storage disabled.
-      }
+      let paired = false;
       let topic: string | undefined, observeProposal!: () => void;
       const proposed = new Promise<void>((resolve) => {
         observeProposal = resolve;
@@ -148,6 +144,7 @@ export async function loadWalletConnect(
         if (!usableSession(provider))
           throw new Error("Connection cannot sign on the selected chain");
         savedPrefix(connection.prefix);
+        paired = true;
       } finally {
         if (signal.aborted) {
           // The relay may settle an abandoned proposal later. Its provider owns a separate SDK
@@ -175,6 +172,7 @@ export async function loadWalletConnect(
             await picker.close();
           }
         } finally {
+          if (!paired) picker.resetWcConnection();
           showPicker(null);
         }
       }
