@@ -89,7 +89,15 @@ if (
 )
   fail("Development dependencies differ from the reviewed list.");
 // A patch changes what an archive installs, so it is reviewed evidence like the archive itself.
-const patched = runtime.filter((item) => item.patch);
+const patched = [
+  ...runtime.filter((item) => item.patch),
+  {
+    name: "@mapbox/node-pre-gyp",
+    version: "2.0.3",
+    patch: "patches/@mapbox%2Fnode-pre-gyp@2.0.3.patch",
+    patchSha256: "4a3be6b96cbb9104fcbcfa80ce16f647f09970a7c674bd5090b0601389f212be",
+  },
+];
 const reviewedPatches = Object.fromEntries(
   patched.map((item) => [`${item.name}@${item.version}`, item.patch])
 );

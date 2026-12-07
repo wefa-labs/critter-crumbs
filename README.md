@@ -34,7 +34,7 @@ Everyone gets the same number of crumbs and must allocate all of them. In a peop
 ## Try it
 
 - **No account needed.** [How it works](https://www.crittercrumbs.app/how-it-works) is five short screens with ten practice crumbs to give and a worked result. [Why nobody can peek](https://www.crittercrumbs.app/how-it-works/why) sets out what the app promises, and the one limit it does not hide.
-- **To join a feast**, connect an Ethereum account through your browser or, when configured, WalletConnect. Members can install Critter Crumbs from their browser and choose WalletConnect in the installed app. Signing a scatter costs no gas.
+- **To join a feast**, connect an Ethereum account through your browser or, when configured, choose an app in Reown AppKit. Members can also use Reown from the installed app. Signing a scatter costs no gas.
 - **To run it locally**, with simulated key release and eight test accounts, see [Run a local rehearsal](#run-a-local-rehearsal).
 
 ## Current status
