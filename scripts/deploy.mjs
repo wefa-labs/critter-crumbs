@@ -6,18 +6,19 @@ import { ballotSchema, resultSchema, schemaUID } from "@critter-crumbs/core";
 const args = process.argv.slice(2);
 const execute = args.includes("--execute");
 const target = args.includes("--production") ? "production" : "preview";
-/* Production runs on testnet until the mainnet Shutter key arrives, and only when the operator says so (docs/decisions.md, 2026-10-08). */
 const testnet = args.includes("--testnet");
+const mainnetPreview = args.includes("--mainnet");
 if (
   new Set(args).size !== args.length ||
-  args.some((arg) => !["--execute", "--production", "--testnet"].includes(arg))
+  args.some((arg) => !["--execute", "--production", "--testnet", "--mainnet"].includes(arg))
 )
   throw new Error(
-    "Usage: deploy [--production [--testnet]] [--execute]. Default: print plan only."
+    "Usage: deploy [--production [--testnet] | --mainnet] [--execute]. Default: print plan only."
   );
-if (testnet && target !== "production")
-  throw new Error("--testnet applies only to --production; preview always uses testnet.");
-const network = target === "production" && !testnet ? "mainnet" : "testnet";
+if (testnet && target !== "production") throw new Error("--testnet applies only to --production.");
+if (mainnetPreview && target === "production")
+  throw new Error("--mainnet applies only to Preview.");
+const network = mainnetPreview || (target === "production" && !testnet) ? "mainnet" : "testnet";
 const steps = [
   "Confirm Vercel project, target-scoped environment variables and exact APP_ORIGIN.",
   "Run the full check and build; review the changes.",
@@ -52,7 +53,11 @@ else {
   if (testnet && (process.env.SHUTTER_MODE !== "chiado" || process.env.EAS_CHAIN_ID !== "84532"))
     throw new Error("Use Chiado and Base Sepolia with --testnet.");
   if (process.env.SHUTTER_MODE !== (network === "mainnet" ? "mainnet" : "chiado"))
-    throw new Error("Use Chiado for preview and verified mainnet settings for production.");
+    throw new Error(
+      network === "mainnet"
+        ? "Use mainnet Shutter for this deployment."
+        : "Use Chiado for this deployment."
+    );
   if (process.env.EAS_CHAIN_ID !== (network === "mainnet" ? "8453" : "84532"))
     throw new Error("EAS_CHAIN_ID does not match the deployment target.");
   for (const [name, expected] of Object.entries({
@@ -70,6 +75,7 @@ else {
     );
   if (!["0", "false"].includes(required("DEV_ENDPOINTS_ENABLED")))
     throw new Error("Hosted dev endpoints must be disabled.");
+  if (mainnetPreview) required("SHUTTER_API_KEY");
   if (required("VERCEL_PLAN") !== "pro")
     throw new Error(
       "The current API exceeds Hobby function limits. A reviewed packaging change is required for Hobby."

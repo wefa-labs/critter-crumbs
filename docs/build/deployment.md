@@ -2,7 +2,7 @@
 
 ## Production on testnet
 
-Production runs on testnet until the mainnet Shutter API key arrives: Shutter on Chiado and EAS on Base Sepolia (decision of 2026-10-08). **It was first deployed on 11 October 2026, from `main` at `c86d8b1`;** later deployments are listed in the [deployment record](#deployment-record). Until that day the project's only deployment was the old repository's first commit, and the address answered 404. The app could not have run there before either: the production bundle was blank under the page policy, could not connect, and could not scatter or open a feast (`docs/decisions.md`, 9 and 10 October; `docs/reviews/october-qa`). The address is https://www.crittercrumbs.app, and the apex redirects there. It is the Vercel project `critter-crumbs` in the Greenpill Dev Guild team (Pro), with functions in `iad1`, next to the Neon database in AWS `us-east-1`. The rehearsal run sheet is [rehearsal.md](rehearsal.md).
+The public app uses Shutter on Chiado and EAS on Base Sepolia (decision of 2026-10-08). **It was first deployed on 11 October 2026, from `main` at `c86d8b1`;** later deployments are listed in the [deployment record](#deployment-record). Until that day the project's only deployment was the old repository's first commit, and the address answered 404. The app could not have run there before either: the production bundle was blank under the page policy, could not connect, and could not scatter or open a feast (`docs/decisions.md`, 9 and 10 October; `docs/reviews/october-qa`). The address is https://www.crittercrumbs.app, and the apex redirects there. It is the Vercel project `critter-crumbs` in the Greenpill Dev Guild team (Pro), with functions in `iad1`, next to the Neon database in AWS `us-east-1`. The rehearsal run sheet is [rehearsal.md](rehearsal.md).
 
 | Variable (Production) | Value |
 |---|---|
@@ -81,8 +81,8 @@ These are Yousra's notes from 8 October.
 
 ## Moving production to mainnet
 
-1. Get the mainnet API key from the Shutter team. Confirm the active Gnosis registry, key broadcast and registrant ([#18](https://github.com/wefa-labs/critter-crumbs/issues/18); see the eon-key mismatch in [shutter-setup.md](../research/shutter-setup.md)).
-2. Make the app's EAS chain one setting. `packages/app/src/app/app.tsx`, `packages/app/src/crypto/scatter.ts`, `packages/app/src/crypto/feast.ts` and `packages/app/src/app/result-recorder.ts` hard-code Base Sepolia. On mainnet, ballots would be signed for the wrong chain and every scatter rejected. `packages/app/src/crypto/timelock.ts` names Shutter's Chiado network in the same way; it decides only where the page asks for the key when the store is down.
+1. Make the issued mainnet API key available to the server and confirm the active Gnosis registry, key broadcast and registrant. Run the authenticated preflight; the last recorded mainnet check found an eon-key mismatch. [Brainbot update](https://shutternetwork.discourse.group/t/brainbot-update-for-october-2026/1041) · [Deployment confirmation](https://github.com/wefa-labs/critter-crumbs/issues/18)
+2. Build the browser and server with the same `EAS_CHAIN_ID` and `SHUTTER_MODE`. The build uses Base (`8453`) with mainnet Shutter, and Base Sepolia (`84532`) with Chiado or the local dev stack. The chain ID is public. The Shutter API key stays on the server.
 3. Register both schemas on Base (`--chain 8453`), and fund whoever records results.
 4. Start production on a fresh Neon database, migrated. Feasts registered on Chiado cannot be released by the mainnet service.
 5. Set the production variables:
@@ -91,6 +91,14 @@ These are Yousra's notes from 8 October.
    - Base RPCs and the ENS RPC from a keyed provider;
    - a new `SESSION_SECRET`.
 6. Deploy with `bun run deploy --production --execute`, without `--testnet`.
+
+### Rehearse on mainnet in Preview
+
+Use branch-scoped Preview variables, an isolated migrated Neon database with synthetic data, a separate session secret and the preview's exact HTTPS origin. Set `EAS_CHAIN_ID=8453`, Base mainnet RPCs and schema UIDs, `SHUTTER_MODE=mainnet`, the operator-confirmed Shutter inputs and server-only API key. If the group will connect by phone, allow the preview origin in Reown and supply the public project ID.
+
+On 1 December 2026, both schema UID reads returned empty records from the [Base schema registry](https://basescan.org/address/0x4200000000000000000000000000000000000020). The project's Preview variables had no `SHUTTER_API_KEY` entry. Base schema registration and the authenticated Shutter preflight are still pending.
+
+Run `bun run check:shutter` and `bun run register-schemas --chain 8453 --check` against that environment. Once both pass, use `bun run deploy --mainnet --execute` with the existing Preview variables to build and deploy the isolated preview. The command runs both checks before uploading. Use the preview address for the [group rehearsal](rehearsal.md) and keep results within the burrow.
 
 # Set up a rehearsal deployment
 

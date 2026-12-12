@@ -452,7 +452,7 @@ critter-crumbs/
 |---|---|---|
 | `SHUTTER_MODE` | `mock` (default) or `chiado` | `mainnet` |
 | `SHUTTER_API_BASE`, `SHUTTER_API_KEY` | Chiado URL when not mock | mainnet URL, key (**V2**) |
-| `EAS_CHAIN_ID`, `EAS_ADDRESS`, `EAS_BALLOT_SCHEMA_UID`, `EAS_RESULT_SCHEMA_UID` | Base Sepolia | Base |
+| `EAS_CHAIN_ID`, `EAS_ADDRESS`, `EAS_BALLOT_SCHEMA_UID`, `EAS_RESULT_SCHEMA_UID` | Base Sepolia | Base. The browser build uses the same public `EAS_CHAIN_ID` as the server. |
 | `BASE_RPC_URL` (server verification), `VITE_BASE_RPC_URL` (client) | Sepolia public RPC | a provider key |
 | `VITE_REOWN_PROJECT_ID` | Optional public Reown project ID | Set at build time to offer Reown AppKit. The legacy variable `VITE_WALLETCONNECT_PROJECT_ID` still works. |
 | `MAINNET_RPC_URL` | any | a provider key (ENS) |

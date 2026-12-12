@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { copy } from "@critter-crumbs/shared";
 import { SheetNotice } from "../game/sheet-parts.js";
+import { appChainId } from "../network.js";
 import { FloorCritter, FloorHeap, PaintedFloor } from "./painted-floor.js";
 import { LAUNCHER_SCENE } from "./painted-scene.js";
 import { Link } from "./ui.js";
@@ -37,7 +38,7 @@ export function Launcher({
           <h1 className="wordmark">{copy["app.name"]}</h1>
           <p>{copy["app.tagline"]}</p>
           <p className="launch-beta" role="note" aria-label={copy["app.environment.label"]}>
-            {copy["app.environment.badge"]}
+            {copy[appChainId() === 8453 ? "app.environment.mainnet" : "app.environment.badge"]}
             <span className="sr-only"> {copy["app.environment.help"]}</span>
           </p>
         </div>

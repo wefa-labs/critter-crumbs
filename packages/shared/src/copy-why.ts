@@ -59,6 +59,8 @@ export const whyCopy = {
   "why.runs.ethereum.body": "Names, looked up at most once a day and only ever read.",
   "why.runs.beta":
     "During the beta, Gnosis Chain and Base are their test networks, Chiado and Base Sepolia, and nobody pays anything.",
+  "why.runs.mainnet":
+    "This rehearsal uses Gnosis Chain and Base mainnet. Connecting and scattering cost nothing.",
   "why.source.title": "The source",
   "why.source.body":
     "The software is open source under the MIT licence; the critter generator, the art, the sounds and the name are WEFA’s own.",

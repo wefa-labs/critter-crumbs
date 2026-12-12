@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { copy, whyCopy } from "@critter-crumbs/shared";
 import { Why } from "../src/app/why.js";
 
@@ -68,9 +68,20 @@ describe("the page behind Why nobody can peek", () => {
     for (const name of ["Shutter", "EAS", "Gnosis", "Base"]) expect(elsewhere).not.toContain(name);
   });
 
-  it("shows every line it has, so none is kept that the page has lost", () => {
-    const shown = words(markup);
-    for (const [id, line] of Object.entries(whyCopy)) expect(shown, id).toContain(line);
+  it.each([
+    ["84532", "why.runs.mainnet"],
+    ["8453", "why.runs.beta"],
+  ] as const)("shows the background and the matching network description on Base chain %s", (chain, otherNetwork) => {
+    vi.stubEnv("EAS_CHAIN_ID", chain);
+    try {
+      const shown = words(renderToStaticMarkup(createElement(Why, { sound: null })));
+      for (const [id, line] of Object.entries(whyCopy)) {
+        if (id === otherNetwork) expect(shown, id).not.toContain(line);
+        else expect(shown, id).toContain(line);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("links out of the app only from the source, by two links that say they go to GitHub, each a full-size target", () => {

@@ -83,9 +83,7 @@ const deploy = (args: string[], extra: Record<string, string> = {}) =>
     }
   );
 test("deployment CLI keeps testnet settings out of production unless --testnet is given", () => {
-  expect(() => deploy(["--production", "--execute"])).toThrow(
-    "Use Chiado for preview and verified mainnet settings for production"
-  );
+  expect(() => deploy(["--production", "--execute"])).toThrow("Use mainnet Shutter");
 });
 test("deployment CLI accepts testnet settings for production with --testnet", () => {
   expect(() => deploy(["--production", "--testnet", "--execute"])).toThrow(
@@ -95,6 +93,17 @@ test("deployment CLI accepts testnet settings for production with --testnet", ()
     target: "production",
     network: "testnet",
   });
+});
+test("deployment CLI plans a mainnet rehearsal as a preview and requires mainnet settings", () => {
+  expect(JSON.parse(deploy(["--mainnet"]))).toMatchObject({
+    target: "preview",
+    network: "mainnet",
+  });
+  expect(() => deploy(["--mainnet", "--execute"])).toThrow("Use mainnet Shutter");
+  expect(() =>
+    deploy(["--mainnet", "--execute"], { SHUTTER_MODE: "mainnet", EAS_CHAIN_ID: "8453" })
+  ).toThrow("Checked-out Git branch must match");
+  expect(() => deploy(["--mainnet", "--production"])).toThrow("--mainnet applies only to Preview");
 });
 test("deployment CLI refuses --testnet with mainnet settings or without --production", () => {
   expect(() =>

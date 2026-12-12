@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { copy, formatCopy, whyCopy, type WhyCopyId } from "@critter-crumbs/shared";
+import { appChainId } from "../network.js";
 import { ScreenHeader } from "./screen-header.js";
 import { SeedPodDrawing } from "./seed-pod.js";
 import { navigate } from "./ui.js";
@@ -82,7 +83,7 @@ export function Why({ sound }: { sound: ReactNode }) {
           <div className="why-machinery">
             <p>{whyCopy["why.runs.connect"]}</p>
             <Leads lines={RUNS} />
-            <p>{whyCopy["why.runs.beta"]}</p>
+            <p>{whyCopy[appChainId() === 8453 ? "why.runs.mainnet" : "why.runs.beta"]}</p>
           </div>
           <h2>{whyCopy["why.source.title"]}</h2>
           <p>{whyCopy["why.source.body"]}</p>

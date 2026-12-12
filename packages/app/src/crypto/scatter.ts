@@ -14,6 +14,7 @@ import {
   type Feast,
 } from "@critter-crumbs/shared";
 import { bytesToHex } from "viem";
+import { appChainId } from "../network.js";
 import { feastTimelock, type FeastTimelock } from "./timelock.js";
 /** Encrypts a complete scatter for the feast's timelock, then has the member sign it as an EAS off-chain attestation. */
 export async function signScatter(
@@ -49,7 +50,7 @@ export async function signScatter(
   return signBallot(
     account,
     {
-      chainId: 84532,
+      chainId: appChainId(),
       address: "0x4200000000000000000000000000000000000021",
       ballotSchemaUid: schemaUID(ballotSchema),
     },

@@ -7,6 +7,7 @@ import {
 } from "@critter-crumbs/core";
 import { type ResultAttestation, type TallyResult } from "@critter-crumbs/shared";
 import { zeroAddress } from "viem";
+import { appChainId } from "../network.js";
 import type { MemberFeast } from "./feast-view.js";
 import { isMemberFeast } from "./feast-view.js";
 import type { AppApi } from "./session.js";
@@ -34,7 +35,7 @@ export async function recordLocalResult({
     throw new ApiClientError("err.rehearsalOnly", 503);
   const transaction = prepareResultTransaction(
     {
-      chainId: 84532,
+      chainId: appChainId(),
       address: "0x4200000000000000000000000000000000000021",
       resultSchemaUid: schemaUID(resultSchema),
     },

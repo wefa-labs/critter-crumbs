@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { copy } from "@critter-crumbs/shared";
 import { GameIcon } from "../game/icons.js";
+import { appChainId } from "../network.js";
 import { Link } from "./ui.js";
 
 /**
@@ -13,7 +14,8 @@ export function BetaChip() {
     <span className="beta-chip" role="note" aria-label={copy["app.environment.label"]}>
       <span aria-hidden="true">{copy["app.environment.chip"]}</span>
       <span className="sr-only">
-        {copy["app.environment.badge"]} {copy["app.environment.help"]}
+        {copy[appChainId() === 8453 ? "app.environment.mainnet" : "app.environment.badge"]}{" "}
+        {copy["app.environment.help"]}
       </span>
     </span>
   );
