@@ -1,21 +1,16 @@
 import type { ReactNode } from "react";
 import { copy } from "@critter-crumbs/shared";
 import { GameIcon } from "../game/icons.js";
-import { appChainId } from "../network.js";
+import { environmentCopy } from "../network.js";
 import { Link } from "./ui.js";
 
-/**
- * Where the app stands while it is in development: a chip beside the burrow line in every header, in place of the
- * banner over every screen (decision D2 of the November UI audit; the launcher's plate says it in a line). It reads
- * "Beta"; its name and the words under it say the rest to a screen reader.
- */
 export function BetaChip() {
+  const environment = environmentCopy();
   return (
     <span className="beta-chip" role="note" aria-label={copy["app.environment.label"]}>
-      <span aria-hidden="true">{copy["app.environment.chip"]}</span>
+      <span aria-hidden="true">{copy[environment.chip]}</span>
       <span className="sr-only">
-        {copy[appChainId() === 8453 ? "app.environment.mainnet" : "app.environment.badge"]}{" "}
-        {copy["app.environment.help"]}
+        {copy[environment.badge]} {environment.help && copy[environment.help]}
       </span>
     </span>
   );

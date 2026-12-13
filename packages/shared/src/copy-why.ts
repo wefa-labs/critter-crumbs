@@ -53,14 +53,15 @@ export const whyCopy = {
   "why.runs.gnosis.body":
     "Shutter’s key holders release the key at the deadline. It is split between them, so none of them can open a feast alone, and Shutter covers the fee.",
   "why.runs.base.lead": "Base",
-  "why.runs.base.body":
-    "Each scatter is signed as an EAS attestation and kept off the chain. Only a public result, if the burrow chooses one, is written to Base, and that is the one time anyone pays.",
+  "why.runs.base.body": "Each scatter is signed as an EAS attestation and kept off the chain.",
   "why.runs.ethereum.lead": "Ethereum",
   "why.runs.ethereum.body": "Names, looked up at most once a day and only ever read.",
   "why.runs.beta":
     "During the beta, Gnosis Chain and Base are their test networks, Chiado and Base Sepolia, and nobody pays anything.",
   "why.runs.mainnet":
     "This rehearsal uses Gnosis Chain and Base mainnet. Connecting and scattering cost nothing.",
+  "why.runs.live":
+    "This feast uses Gnosis Chain and Base mainnet. Scattering is free. The burrow handles payments separately.",
   "why.source.title": "The source",
   "why.source.body":
     "The software is open source under the MIT licence; the critter generator, the art, the sounds and the name are WEFA’s own.",

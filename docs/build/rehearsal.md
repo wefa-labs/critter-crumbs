@@ -2,7 +2,9 @@
 
 Use https://www.crittercrumbs.app to rehearse with Shutter on Chiado and EAS on Base Sepolia. For a [mainnet rehearsal](deployment.md#rehearse-on-mainnet-in-preview), use the isolated preview and share its address with the group. Use synthetic data in either environment.
 
-PRD §10 asks for a full dry run, start to finish, with fake critters and fake statements, on the real deployment and with the real people. Everything it finds is fixed, or consciously accepted, before the October feast.
+For the first live allocation, rehearse with about six contributors on the protected mainnet Preview. Use fake statements and predetermined example scatters. Keep results within the burrow. Use the Preview address throughout, including for the solo smoke test below. The Chiado timings in the historical instructions do not predict mainnet finality.
+
+Confirm that statements stay hidden during gathering and that nobody can open a scatter early. Replace one scatter, leave one participant without a scatter, and compare the latest expected totals, CSV and result hash on independent devices after release. Stop on missing receipts, unreadable scatters or any mismatch. The production access target is December 17, 2026. The live feast has no fixed date.
 
 ## Readiness checked on 12 October 2026
 
@@ -47,7 +49,7 @@ This proves the live trust chain on Chiado before anyone else joins: registratio
 
 Send this before the rehearsal.
 
-- **On a phone:** open the link inside the browser of the app you connect with, such as MetaMask, Coinbase Wallet, Rainbow or Rabby. There is no QR-code connect yet, so plain Safari or Chrome on a phone has nothing to connect with.
+- **On a phone:** try Connect with Reown from the invited browser, then return after signing. Also check the browser inside your account app.
 - **On a computer:** use a browser with one of those extensions.
 - **Connecting** signs a short message. It costs nothing.
 - **Scattering** may ask you to switch to Base Sepolia on the public app or Base on the mainnet preview, and to add the network the first time. Approve, then sign. It costs nothing and needs no tokens.

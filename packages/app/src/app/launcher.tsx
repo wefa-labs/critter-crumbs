@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { copy } from "@critter-crumbs/shared";
 import { SheetNotice } from "../game/sheet-parts.js";
-import { appChainId } from "../network.js";
+import { environmentCopy } from "../network.js";
 import { FloorCritter, FloorHeap, PaintedFloor } from "./painted-floor.js";
 import { LAUNCHER_SCENE } from "./painted-scene.js";
 import { Link } from "./ui.js";
@@ -23,6 +23,7 @@ export function Launcher({
   notice: string;
   sound: ReactNode;
 }) {
+  const environment = environmentCopy();
   useEffect(() => {
     document.title = copy["app.name"];
     document.getElementById("content")?.focus();
@@ -38,8 +39,8 @@ export function Launcher({
           <h1 className="wordmark">{copy["app.name"]}</h1>
           <p>{copy["app.tagline"]}</p>
           <p className="launch-beta" role="note" aria-label={copy["app.environment.label"]}>
-            {copy[appChainId() === 8453 ? "app.environment.mainnet" : "app.environment.badge"]}
-            <span className="sr-only"> {copy["app.environment.help"]}</span>
+            {copy[environment.badge]}
+            {environment.help && <span className="sr-only"> {copy[environment.help]}</span>}
           </p>
         </div>
       </PaintedFloor>

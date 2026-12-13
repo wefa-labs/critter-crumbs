@@ -26,6 +26,8 @@ export async function shutterPreflight(input: {
   if (input.mode !== "chiado" && input.mode !== "mainnet")
     throw new ShutterSetupError("Choose chiado or mainnet for Shutter preflight.");
   const mode = input.mode;
+  if (mode === "mainnet" && !input.apiKey?.trim())
+    throw new ShutterSetupError("Mainnet requires SHUTTER_API_KEY.");
   if (input.apiBase !== origins[mode])
     throw new ShutterSetupError("Shutter API origin does not match its mode.");
   const registry = parseAddress(input.registry),

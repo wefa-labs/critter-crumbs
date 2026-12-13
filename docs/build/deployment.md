@@ -81,28 +81,36 @@ These are Yousra's notes from 8 October.
 
 ## Moving production to mainnet
 
-1. Make the issued mainnet API key available to the server and confirm the active Gnosis registry, key broadcast and registrant. Run the authenticated preflight; the last recorded mainnet check found an eon-key mismatch. [Brainbot update](https://shutternetwork.discourse.group/t/brainbot-update-for-october-2026/1041) · [Deployment confirmation](https://github.com/wefa-labs/critter-crumbs/issues/18)
-2. Build the browser and server with the same `EAS_CHAIN_ID` and `SHUTTER_MODE`. The build uses Base (`8453`) with mainnet Shutter, and Base Sepolia (`84532`) with Chiado or the local dev stack. The chain ID is public. The Shutter API key stays on the server.
-3. Register both schemas on Base (`--chain 8453`), and fund whoever records results.
-4. Start production on a fresh Neon database, migrated. Feasts registered on Chiado cannot be released by the mainnet service.
-5. Set the production variables:
-   - `SHUTTER_MODE=mainnet`, with the confirmed mainnet addresses and `SHUTTER_API_KEY`;
-   - `EAS_CHAIN_ID=8453`;
-   - Base RPCs and the ENS RPC from a keyed provider;
-   - a new `SESSION_SECRET`.
-6. Deploy with `bun run deploy --production --execute`, without `--testnet`.
+As of December 12, 2026, the first live allocation has yet to happen. The target for production access is Thursday, December 17. The group will set the feast date separately. Stop if any gate below fails.
 
 ### Rehearse on mainnet in Preview
 
-Use branch-scoped Preview variables, an isolated migrated Neon database with synthetic data, a separate session secret and the preview's exact HTTPS origin. Set `EAS_CHAIN_ID=8453`, Base mainnet RPCs and schema UIDs, `SHUTTER_MODE=mainnet`, the operator-confirmed Shutter inputs and server-only API key. If the group will connect by phone, allow the preview origin in Reown and supply the public project ID.
+1. Use the reviewed commit on `codex/mainnet-rehearsal`. Protect the branch and restrict the Preview to the intended participants. Only trusted code can build with its Secrets. Set Vercel to expose system environment variables, including `VERCEL_ENV` and `VERCEL_GIT_COMMIT_REF`. Use a stable HTTPS branch domain. Match its origin exactly in `APP_ORIGIN` and the Reown allowlist.
+2. Create a fresh, empty Neon database. Never clone real rows or use the shared testnet connection. In an isolated migration process, supply only that new connection as `DATABASE_URL` through a secure injector, verify its endpoint and run `bun run migrate` once, serially. Check the ledger against `db/migrations` and confirm there are no feasts. Do not use the shared Vercel environment to migrate or seed.
+3. Scope `REHEARSAL_DATABASE_URL` to that pooled connection and `REHEARSAL_SESSION_SECRET` to a fresh random value of at least 32 characters. Afo enters `SHUTTER_API_KEY` directly in Vercel. Store all three as Secrets on **Preview for this branch only**. Never copy secrets into CLI arguments, logs, public variables or chat. Mainnet rejects the generic testnet session value, a matching testnet endpoint and credentials for the opposite mainnet target. Remove the shared integration from the live target before launch.
+4. Confirm the active Gnosis registry, key broadcast, registrant, gas coverage and limits with the Shutter operator. A [December 12 registration](https://gnosis.blockscout.com/tx/0x25c3f8fdf357a60993f4d9c73d51e70cddac3171f4bd0fb33aeb8966da9138ad) points to registry `0x0baaeA85a5aa87603772cccDd41a07c7D712CEE4`. Broadcast `0x4624d7dC78A5334D79b81e1A3010942951d9BbEB` matched the public API's 96-byte eon 1 key at finalized Gnosis block 49,758,818. Treat these as candidates pending confirmation. The older pair in the [research notes](../research/shutter-setup.md) differed.
+5. On Base, both expected schema records were absent on December 12. With a trusted Base RPC, check `bun run register-schemas --chain 8453 --check`. Only Afo runs `bun run register-schemas --chain 8453 --account ACCOUNT_FILENAME --execute` with a funded Foundry keystore after reviewing the missing schemas. Recheck both records. Keep the keystore off Vercel.
 
-On 1 December 2026, both schema UID reads returned empty records from the [Base schema registry](https://basescan.org/address/0x4200000000000000000000000000000000000020). The project's Preview variables had no `SHUTTER_API_KEY` entry. Base schema registration and the authenticated Shutter preflight are still pending.
+### Build and check each mainnet target
 
-Run `bun run check:shutter` and `bun run register-schemas --chain 8453 --check` against that environment. Once both pass, use `bun run deploy --mainnet --execute` with the existing Preview variables to build and deploy the isolated preview. The command runs both checks before uploading. Use the preview address for the [group rehearsal](rehearsal.md) and keep results within the burrow.
+Use the repository root and keep the [root build command](../../vercel.json) in force. It runs `build:hosted` with the pinned Bun binary. Only this step runs the mainnet checks. The 22 Node function builds can each invoke `vercel-build`, which builds offline. Check the protected build log for one successful preflight before admitting participants. Configure these settings independently on the selected Vercel target.
+
+- Set `SHUTTER_MODE=mainnet`, `SHUTTER_API_BASE=https://shutter-api.shutter.network`, a Gnosis chain 100 `SHUTTER_RPC_URL`, and the confirmed `SHUTTER_REGISTRY_ADDRESS`, `SHUTTER_KEY_BROADCAST_ADDRESS` and `SHUTTER_REGISTRANT_ADDRESS`.
+- Set `EAS_CHAIN_ID=8453`, the EAS address and both UIDs listed above, a private `BASE_RPC_URL`, a browser-safe Base `VITE_BASE_RPC_URL`, the public `VITE_REOWN_PROJECT_ID`, and an Ethereum `MAINNET_RPC_URL` for ENS. Keep `DEV_ENDPOINTS_ENABLED=0` and omit mock settings.
+- Use a fresh checkout of the protected branch. Confirm its tip is the reviewed commit with green CI. Before either mainnet upload the wrapper checks tracked and untracked changes, verifies `origin` points to `wefa-labs/critter-crumbs` on GitHub and compares `HEAD` with the live branch using `git ls-remote`. A missing or unreachable branch stops the upload. This comparison depends on restricting who can update the branch.
+- Locally set the matching `VERCEL_DEPLOY_BRANCH`, team and project IDs, `VERCEL_PLAN=pro` and region. Supply only the public origin, EAS settings, Shutter mode and API origin, browser Base RPC, dev flag and `MAINNET_NEON_HOST` (the intended pooled hostname alone). Do not pull Secrets locally.
+- Run the full check and build. After authorization, `bun run deploy --mainnet --execute` uploads Preview. The wrapper supplies the GitHub branch metadata and public expectations using [Vercel CLI build variables](https://vercel.com/docs/cli/deploy). The protected build compares those with its actual environment, reads the migration ledger, authenticates Shutter and verifies its finalized eon key, then checks both Base schemas before building the page. A failure blocks publication. Never bypass the wrapper or set its `CC_*` expectations as project variables.
+- Check the actual domain, origin protections, disabled dev routes, CSP and Reown pairing. Run the [synthetic rehearsal](rehearsal.md) with the intended contributors. A green build alone cannot prove timed key release.
+
+### Production and recovery
+
+After the successful rehearsal, repeat the setup with a separate empty migrated production database. Use production-only `PRODUCTION_DATABASE_URL`, a new `PRODUCTION_SESSION_SECRET` and a separately scoped `SHUTTER_API_KEY`. Use `https://www.crittercrumbs.app` for the exact production origin and Reown. Keep previous deployment IDs and preserve testnet data. Afo alone runs `bun run deploy --production --execute` from the reviewed release branch. Verify the live label, sign-in and origin checks before admitting participants.
+
+Before a real feast opens, Afo can restore the prior deployment with its original settings. Once a live registration exists, pause new activity and recover with a compatible mainnet build, the same database, session secret and Shutter deployment. Never point an active feast at testnet or reset its registration. Keep results within the burrow. Payments happen separately.
 
 # Set up a rehearsal deployment
 
-The sections below are the original setup guide for a stable Preview deployment on Chiado and Base Sepolia. They are kept as written, apart from the deployment state above.
+Use the sections below only for Chiado and Base Sepolia. For both mainnet targets, follow [Moving production to mainnet](#moving-production-to-mainnet), including its separate database, session, origin and authentication requirements.
 
 Tracked follow-ups: [creator removal #16](https://github.com/wefa-labs/critter-crumbs/issues/16), [Shutter access #17](https://github.com/wefa-labs/critter-crumbs/issues/17), [mainnet deployment #18](https://github.com/wefa-labs/critter-crumbs/issues/18), [live rehearsal #19](https://github.com/wefa-labs/critter-crumbs/issues/19), and [hosting setup #20](https://github.com/wefa-labs/critter-crumbs/issues/20). Q8's authority/visibility decision is recorded; removal itself is not implemented by this tooling change.
 
@@ -159,7 +167,7 @@ The custom install command pins and verifies Bun 1.4.2 and disables dependency i
 | Root Directory | Repository root (`.`), not `packages/app` |
 | Node.js Version | **22.x** |
 | Install Command | `node scripts/install-bun.mjs && .vercel/bun/bin/bun install --frozen-lockfile --ignore-scripts` |
-| Build Command | `bun run vercel-build` |
+| Build Command | Keep the pinned `build:hosted` command from `vercel.json` |
 | Output Directory | `dist` |
 | Function Region | Match Neon, e.g. `iad1` for AWS N. Virginia |
 
@@ -194,7 +202,7 @@ Set the following variables in **Preview**, scoped to the rehearsal Git branch. 
 
 Do not set `MOCK_SECRET`, Foundry account/password settings, or local dev overrides on Vercel. Hosted previews run with production-style runtime checks and cannot use mock mode. Use `bun run dev:local` for mock work.
 
-Production changes the database, session secret, origin, Base RPCs and EAS chain to `8453`, and uses operator-confirmed mainnet Shutter settings. Schema UIDs are deterministic but registration must exist on each selected chain. Production Shutter metadata is currently unresolved.
+The table above applies only to testnet. Both Base schemas need separate registration on chain 8453 for mainnet.
 
 ## 4. EAS and Shutter setup commands
 
@@ -224,13 +232,13 @@ bun run check:shutter
 
 EAS already has contracts on Base/Base Sepolia, so this uses Foundry `cast send`; no new Solidity contracts need deploying. The schema command registers only missing schemas on the existing registry, waits for two confirmations, then reads them back. It prints each submitted transaction hash before waiting. If submission or confirmation fails, inspect that transaction and signer nonce before retrying; a lost response is not proof that nothing was sent. The wrapper never automatically reruns a failed Cast invocation; Foundry's own RPC transport can retry requests. A schema is skipped when already registered with the exact expected fields. The existing viem client performs read-only schema/receipt verification; all signing and broadcasting is delegated to Foundry. [Foundry keystore and send behavior](../research/foundry-keystore.md)
 
-Shutter also already has its service/contracts. `check:shutter` validates the configured origin, chain, finalized contract code, optional mainnet authentication, identity derivation, eon key and registry getter. It never registers a feast. Its success does not prove the API's current signer or a new key-release lifecycle. Opening a real feast belongs to the existing authenticated creator workflow, which persists and recovers one registration attempt.
+`check:shutter` validates the configured origin, chain, finalized contract code, identity derivation, eon key and registry getter. Chiado uses anonymous access. Mainnet requires authenticated access on both Preview and Production through the protected root build. The check never registers a feast. Confirm the current signer with the operator and test timed key release in the synthetic rehearsal.
 
-The [Get Started guide](https://docs.shutter.network/docs/protocol/api/get_started) warns that its examples may be outdated. Follow the [current API reference](https://github.com/shutter-network/shutter-api/blob/a1755713419611ae2743e8c7cb7f6e69c86681f2/README.md). Chiado allows anonymous access; the mainnet higher-limit key is requested from the operator. The fresh mainnet API/on-chain eon-key mismatch remains a blocker. [Verified inputs and limitations](../research/shutter-setup.md)
+The [Get Started guide](https://docs.shutter.network/docs/protocol/api/get_started) warns that its examples may be outdated. Follow the [API reference](https://github.com/shutter-network/shutter-api/blob/a1755713419611ae2743e8c7cb7f6e69c86681f2/README.md). The [older contract pair](../research/shutter-setup.md) failed the eon-key comparison. The [December 12 candidate](#rehearse-on-mainnet-in-preview) matched the public key. Operator confirmation and the authenticated check are still required.
 
-Send this yourself when requesting mainnet access:
+If operator confirmation is outstanding, ask about the candidate pair.
 
-> We are preparing Critter Crumbs, a small-group application using time-based encrypted submissions. Please confirm Standard API-key access and current commercial/rate-limit terms, whether registration gas remains API-funded, and the active Gnosis chain, registry, key-broadcast contract and API registrant. The current API eon-1 key does not match the published instance-1000 key-broadcast getter; which deployment should we verify? Please provide the API key through a secure channel.
+> Please confirm the active Gnosis registry, key-broadcast contract and API registrant, along with registration gas coverage and rate limits. Does the registry and broadcast pair associated with the [December 12 registration](https://gnosis.blockscout.com/tx/0x25c3f8fdf357a60993f4d9c73d51e70cddac3171f4bd0fb33aeb8966da9138ad) serve the current API?
 
 The current reference lists `loring@brainbot.com` for higher-limit keys. No account was registered and no message was sent by Codex.
 
@@ -248,10 +256,9 @@ bun run deploy                 # prints the plan; no network or deployment
 # After the intended Neon migration, EAS registration and project variables:
 bun run deploy --execute       # checks EAS/Shutter, then deploys Preview
 
-# Later, only with verified production configuration and explicit approval:
-bun run deploy --production --execute
+# For mainnet follow the separate protected build and release steps above.
 ```
 
-The final command assigns production domains through Vercel's normal `--prod` behavior. It is an actual publication. None of the `--execute` commands in this guide was run while preparing this change.
+The Preview command publishes a testnet deployment. Mainnet production deployment is reserved to Afo after the separate mainnet gates pass.
 
 After the first rehearsal deployment, run the opt-in API suite on a disposable Neon test branch, then exercise one authorized live Chiado/Base Sepolia feast through the reviewed core interfaces: sign in, gather, scatter/resubmit, wait for close and release, independently tally, and compare result hashes. Record the schema IDs and transaction evidence without credentials. Phase 3 can add the browser path; the current core has no UI for this flow.

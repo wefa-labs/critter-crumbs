@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "node scripts/install-bun.mjs && .vercel/bun/bin/bun install --frozen-lockfile --ignore-scripts",
-  "buildCommand": "bun run vercel-build",
+  "buildCommand": "PATH=\"$PWD/.vercel/bun/bin:$PATH\" .vercel/bun/bin/bun run build:hosted",
   "devCommand": null,
   "outputDirectory": "dist",
   "regions": ["iad1"],

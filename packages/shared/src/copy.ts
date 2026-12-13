@@ -92,6 +92,8 @@ export const copy = {
   "app.environment.label": "Development status",
   "app.environment.badge": "Beta · Testnet",
   "app.environment.mainnet": "Beta · Mainnet rehearsal",
+  "app.environment.live": "Live · Mainnet",
+  "app.environment.liveChip": "Live",
   "app.environment.help": "Still in development. Rehearsal only.",
   "app.environment.chip": "Beta",
   "app.tagline": "Everyone gets a handful of crumbs to share.",

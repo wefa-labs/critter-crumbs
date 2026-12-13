@@ -59,7 +59,10 @@ const assets = [
 
 export default defineConfig(({ command }) => ({
   root,
-  define: { "import.meta.env.EAS_CHAIN_ID": JSON.stringify(easChainId) },
+  define: {
+    "import.meta.env.EAS_CHAIN_ID": JSON.stringify(easChainId),
+    "import.meta.env.VERCEL_ENV": JSON.stringify(process.env.VERCEL_ENV ?? "development"),
+  },
   plugins: [
     react(),
     {
