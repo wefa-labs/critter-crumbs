@@ -52,6 +52,7 @@
         "@react-three/drei": "10.7.9",
         "@react-three/fiber": "9.8.2",
         "@reown/appkit": "1.8.19",
+        "@reown/appkit-controllers": "1.8.19",
         "@walletconnect/ethereum-provider": "2.26.0",
         "koota": "0.6.6",
         "react": "19.3.1",

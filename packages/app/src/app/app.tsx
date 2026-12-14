@@ -18,7 +18,6 @@ import { createAudio, UNLOCK_EVENTS, type MusicTrack } from "../audio/index.js";
 import { AudioProvider } from "../audio/context.js";
 import { Announcements } from "./announcements.js";
 import { Launcher } from "./launcher.js";
-import type { ReownPickerState } from "./walletconnect-runtime.js";
 import { lazyScreen, retryOnce, ScreenBoundary } from "./lazy-screen.js";
 import { MusicButton } from "./music-button.js";
 import { appNotices, NoticeProvider } from "./notices.js";
@@ -33,6 +32,9 @@ const FeastRoute = lazyScreen(() =>
 const ConnectSheet = lazyScreen(() =>
   import("./connect.js").then((module) => ({ default: module.ConnectSheet }))
 );
+const projectId =
+  import.meta.env.VITE_REOWN_PROJECT_ID?.trim() ||
+  import.meta.env.VITE_WALLETCONNECT_PROJECT_ID?.trim();
 const LearnRoute = lazyScreen(() =>
   import("./learn.js").then((module) => ({ default: module.Learn }))
 );
@@ -66,7 +68,7 @@ import { returnPath } from "./learn-return.js";
 import { BetaChip } from "./screen-header.js";
 import { Link, Opening, ProfileButton, navigate } from "./ui.js";
 
-type Choice = { provider: AccountProvider; option: AccountOption };
+type ConnectProvider = AccountProvider & { picker?: AccountOption };
 function message(error: unknown, fallback: CopyId = "err.generic") {
   return error instanceof ApiClientError || error instanceof ValidationError
     ? copy[error.copyId].replace(/\{[^}]+\}/g, "…")
@@ -106,13 +108,15 @@ export function App() {
      to the first steps from the profile, which return to it, keeps the way back. */
   const [under, setUnder] = useState(() => returnPath(history.state)),
     [opener, setOpener] = useState<Element | null>(null);
-  const [connecting, setConnecting] = useState(false),
-    [choices, setChoices] = useState<Choice[]>([]),
+  const [choices, setChoices] = useState<{
+      provider: AccountProvider;
+      options: AccountOption[];
+    } | null>(null),
     [discovering, setDiscovering] = useState(false),
     [connectReason, setConnectReason] = useState("");
   /* the choice the connect sheet is waiting on, from its press until the app it names has answered */
   const [waiting, setWaiting] = useState<AccountOption | null>(null);
-  const [reownPicker, showReownPicker] = useState<ReownPickerState | null>(null);
+  const connectOpener = useRef<Element | null>(null);
   const [settings, setSettings] = useState(services.preferences.settings);
   /* dark follows the device until someone chooses (theme.ts) */
   const [darkChoice, setDarkChoice] = useState(() => readDarkChoice(services.preferences.storage)),
@@ -124,10 +128,12 @@ export function App() {
      fourth re-roll has locked the critter (onboarding.tsx) */
   const [meetingFor, setMeetingFor] = useState<string | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
-  const providers = useRef<Promise<AccountProvider[]> | undefined>(undefined);
-  const working = busy || state.busy;
+  const discoveryCancelled = useRef(false);
+  const providerPromise = useRef<Promise<ConnectProvider> | undefined>(undefined);
+  const working = busy || state.busy || discovering;
   async function run(action: () => Promise<void>) {
     if (running.current) return;
+    const trigger = document.activeElement;
     running.current = true;
     setBusy(true);
     setAlert("");
@@ -139,7 +145,7 @@ export function App() {
         setConnectReason(
           error.copyId === "err.generic" ? copy["err.sessionExpired"] : message(error)
         );
-        void connect();
+        void connect(trigger);
       } else {
         setAlert(message(error));
         audio.play("error");
@@ -216,51 +222,61 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.still = String(settings.still || settings.reducedMotion);
   }, [settings.still, settings.reducedMotion]);
-  async function connect() {
-    setConnecting(true);
+  useEffect(() => {
+    if (working || choices || waiting) return;
+    if (connectOpener.current instanceof HTMLElement && connectOpener.current.isConnected)
+      connectOpener.current.focus();
+    connectOpener.current = null;
+  }, [working, choices, waiting]);
+
+  async function connect(trigger = document.activeElement) {
+    if (discovering || choices || waiting) return;
+    connectOpener.current = trigger;
     setDiscovering(true);
+    discoveryCancelled.current = false;
     setAlert("");
     try {
-      providers.current ??= (async () => {
+      providerPromise.current ??= (async () => {
         if (import.meta.env.DEV) {
           const { createDevAccountProvider } = await import("../dev/account-provider.js");
           const local = createDevAccountProvider(api);
-          if ((await local.discover()).length) return [local];
+          if (!projectId) setChoices({ provider: local, options: [] });
+          if ((await local.discover()).length) return local;
         }
         const { createInjectedAccountProvider } = await retryOnce(
           () => import("../crypto/index.js")
         );
         const chainId = appChainId();
-        const available = [createInjectedAccountProvider({ chainId })];
-        const projectId =
-          import.meta.env.VITE_REOWN_PROJECT_ID?.trim() ||
-          import.meta.env.VITE_WALLETCONNECT_PROJECT_ID?.trim();
+        const injected = createInjectedAccountProvider({ chainId });
         if (projectId) {
           const { createWalletConnectAccountProvider } = await retryOnce(
             () => import("./walletconnect.js")
           );
-          available.push(
-            createWalletConnectAccountProvider(async () => {
-              const { loadWalletConnect } = await retryOnce(
-                () => import("./walletconnect-runtime.js")
-              );
-              return loadWalletConnect(projectId, chainId, showReownPicker);
-            }, chainId)
-          );
+          return createWalletConnectAccountProvider(async () => {
+            const { loadWalletConnect } = await retryOnce(
+              () => import("./walletconnect-runtime.js")
+            );
+            return loadWalletConnect(projectId, chainId, injected, setWaiting);
+          }, chainId);
         }
-        return available;
+        return injected;
       })();
-      const found = await Promise.all(
-        (await providers.current).map(async (provider) =>
-          (await provider.discover()).map((option) => ({ provider, option }))
-        )
-      );
-      setChoices(found.flat());
+      const provider = await providerPromise.current;
+      if (!projectId) {
+        if (discoveryCancelled.current) return;
+        setChoices({ provider, options: [] });
+        const options = await provider.discover();
+        if (!discoveryCancelled.current) setChoices({ provider, options });
+        return;
+      }
+      if (provider.picker) connectWith(provider, provider.picker);
+      else setChoices({ provider, options: await provider.discover() });
     } catch (error) {
       /* Looking for what the browser offers failed, as when the code that asks it does not arrive: the sheet closes and the
        screen behind says so, rather than telling the member this browser has nothing to connect with; the next press
        looks again */
-      providers.current = undefined;
+      providerPromise.current = undefined;
+      if (discoveryCancelled.current) return;
       closeConnect();
       setAlert(message(error));
     } finally {
@@ -269,28 +285,27 @@ export function App() {
   }
   /* the sheet's own trouble leaves with it (opening it cleared the screen's); a failure that closes it says why after */
   function closeConnect() {
+    if (discovering) discoveryCancelled.current = true;
     resumeAfterConnect.current = false;
     setConnectReason("");
-    setConnecting(false);
+    setChoices(null);
     setAlert("");
   }
-  function connectWith(option: AccountOption) {
-    const provider = choices.find((choice) => choice.option === option)?.provider;
-    if (!provider) return;
-    setWaiting(option);
+  function connectWith(provider: ConnectProvider, option: AccountOption) {
+    if (!provider.picker) setWaiting(option);
     void run(async () => {
       try {
         await session.connect(provider, option);
         audio.play("connect");
-        setConnecting(false);
+        setChoices(null);
         setConnectReason("");
         if (resumeAfterConnect.current) {
           resumeAfterConnect.current = false;
           setAlert(copy["connect.resumed"]);
         }
       } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
         closeConnect();
+        if (error instanceof DOMException && error.name === "AbortError") return;
         setAlert(message(error, "connect.rejected"));
       } finally {
         setWaiting(null);
@@ -553,17 +568,19 @@ export function App() {
               </ScreenBoundary>
             </div>
           ) : null}
-          {connecting && !reownPicker?.open ? (
+          {choices || waiting ? (
             <ScreenBoundary back={closeConnect}>
               <Suspense fallback={null}>
                 <ConnectSheet
-                  options={choices.map((choice) => choice.option)}
                   discovering={discovering}
+                  options={choices?.options ?? []}
                   reason={connectReason}
                   waiting={waiting}
-                  busy={working && !reownPicker}
-                  choose={connectWith}
-                  cancel={reownPicker?.cancel ?? closeConnect}
+                  busy={working}
+                  choose={(option) => {
+                    if (choices) connectWith(choices.provider, option);
+                  }}
+                  cancel={closeConnect}
                   run={run}
                 />
               </Suspense>

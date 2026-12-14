@@ -234,7 +234,8 @@ interface Account {
 interface AccountProvider { discover(): Promise<AccountOption[]>; connect(option: AccountOption): Promise<Account>; }
 ```
 
-- **v0 provider:** EIP-6963 discovery (the `eip6963:announceProvider` handshake is ~30 lines; no library) feeding viem's `createWalletClient({ transport: custom(provider) })`. No wagmi, no connector kits (**T5**).
+- **v0 provider.** With a Reown project ID, AppKit presents the browser's EIP-6963 providers and remote apps together. The app keeps extension names and icons local, disables SDK analytics and error reporting, and gives the transport only the site origin and static app metadata. WalletConnect handles remote pairing without its own modal. Without a project ID, the app lists browser providers itself. Both paths use viem's `createWalletClient({ transport: custom(provider) })` for signing.
+- **Reconnect.** Directory requests, usage checks and icons load in the background. AppKit has ten seconds to initialize before the member can try again. A remote pairing belongs to the selected app and chain. On a phone, the saved signing link must also match the selected app's name and current directory link. A missing or mismatched link requires a fresh handoff. If a write asks the member to reconnect from an open confirmation, the picker takes focus and cancellation returns to the same confirmation with its inputs intact.
 - **v1 provider:** an embedded-wallet SDK wrapped to the same interface; `kind: 'embedded'`. The rest of the app never imports a provider directly.
 - **When it cannot sign.** An account whose wallet is locked, or on another account, throws `AccountUnavailableError` with that reason, without asking the wallet, and signs again once the wallet is back on its address; a wallet that answers 4100 (unauthorised) is locked. Only `disconnect()` is final. The v1 provider keeps the same contract (decision of 2026-11-09).
 - **Chains.** Signing in needs no chain. Signing a ballot and posting the result need the EAS chain, Base (chain id 8453; Base Sepolia 84532 in dev and during the testnet period): the account is asked to switch (`wallet_switchEthereumChain`) at those moments, and to add the chain (`wallet_addEthereumChain`) when the wallet does not know it. MetaMask refuses typed data whose domain chainId is not the active chain; a wallet that cannot switch signs as it is (decision of 2026-10-08).
@@ -399,7 +400,7 @@ The Vite build emits public HTML for `/`, `/how-it-works`, and `/how-it-works/wh
 
 ## 11. Dependencies
 
-Runtime (10):
+Runtime (12):
 
 | Package | Why it earns its place | License |
 |---|---|---|
@@ -409,7 +410,7 @@ Runtime (10):
 | `@react-three/drei` | `View` (stage contract), `RoundedBox`; imported per-module so only those ship | MIT |
 | `koota` | The simulation core (Game Design G10); React bindings from `koota/react`. Patched (`patches/koota@0.6.6.patch`): it built its store accessors with `new Function`, which the §2 policy forbids | MIT |
 | `viem` | Signing, typed data, contract calls, ENS and EIP-1193 transport | MIT |
-| `@walletconnect/ethereum-provider`, `@reown/appkit` | Reown app picker and WalletConnect transport | WalletConnect and Reown Community Licenses (decision of 2026-10-08) |
+| `@walletconnect/ethereum-provider`, `@reown/appkit`, `@reown/appkit-controllers` | Reown app picker and WalletConnect transport | WalletConnect and Reown Community Licenses (decision of 2026-10-08) |
 | `@shutter-network/shutter-sdk` | Threshold encryption client; no substitute. Patched (`patches/`): `zip` written out in place of lodash, and the import of a second, Node-only curve library removed | **V1** (license and size) |
 | `@neondatabase/serverless` | The database driver in functions | Apache-2.0 |
 | `@vercel/functions`? — **not used**; plain handlers suffice | — | — |

@@ -13,7 +13,6 @@ describe("choosing how to connect", () => {
     renderToStaticMarkup(
       createElement(ConnectSheet, {
         options,
-        discovering: false,
         reason: "",
         waiting: null,
         busy: false,
