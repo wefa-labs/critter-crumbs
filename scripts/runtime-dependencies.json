@@ -11,6 +11,17 @@
     "integrity": "sha512-wB+xatkRbOy0AY1cZxxtcKzzPk3l3CTFulDbaISLVmZI6ZnQrOFuLnYc285zGsC6DB4d6bmwYUh89zcMLa4PvQ=="
   },
   {
+    "name": "@reown/appkit-controllers",
+    "version": "1.8.19",
+    "manifestLicense": "SEE LICENSE IN LICENSE.md",
+    "license": "Reown Community License",
+    "notice": "LICENSE.md",
+    "sourceNotice": null,
+    "noticeSha256": "8a0365510187692533107783261ccc4c0e7cc2b23d3003a7d153a4665d72b2eb",
+    "gzipArchiveBytes": 513880,
+    "integrity": "sha512-JFNT8CfAVit9FJXh596Ye4U8A/oIapW+Y0KQqjB59DXyTCDZbxZDB32rULBQrSkZ6PufTEa239Dil4kABCQKtg=="
+  },
+  {
     "name": "@walletconnect/ethereum-provider",
     "version": "2.26.0",
     "manifestLicense": "SEE LICENSE IN LICENSE.md",

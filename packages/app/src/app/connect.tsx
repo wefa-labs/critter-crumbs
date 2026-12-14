@@ -32,7 +32,7 @@ function OptionGlyph({ option }: { option: AccountOption }) {
  */
 export function ConnectSheet({
   options,
-  discovering,
+  discovering = false,
   reason,
   waiting,
   busy,
@@ -41,7 +41,7 @@ export function ConnectSheet({
   run,
 }: {
   options: AccountOption[];
-  discovering: boolean;
+  discovering?: boolean;
   reason: string;
   waiting: AccountOption | null;
   busy: boolean;
@@ -56,7 +56,7 @@ export function ConnectSheet({
       title={copy["connect.title"]}
       className="connect-sheet"
       onClose={cancel}
-      busy={busy}
+      busy={busy && !discovering}
       dismiss="action.cancel"
     >
       <div className="stack" aria-busy={discovering || !!waiting}>
@@ -116,9 +116,7 @@ export function ConnectSheet({
             </button>
           </>
         )}
-        {!waiting &&
-        !discovering &&
-        options.some((option) => option.id === walletConnectOptionId) ? (
+        {waiting?.id === walletConnectOptionId ? (
           <p className="sheet-help">
             {copy["connect.walletConnect.credit"]}{" "}
             <a href="/licenses/walletconnect-LICENSE.txt" target="_blank" rel="noreferrer">

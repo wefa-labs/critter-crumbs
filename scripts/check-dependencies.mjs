@@ -44,6 +44,7 @@ const permissive = new Set([
 ]);
 const approvedLicences = new Map([
   ["@reown/appkit", "Reown Community License"],
+  ["@reown/appkit-controllers", "Reown Community License"],
   ["@walletconnect/ethereum-provider", "WalletConnect Community License"],
 ]);
 for (const file of manifests) {
