@@ -12,8 +12,28 @@
       "destination": "/icons/favicon.ico"
     },
     {
-      "source": "/((?!api(?:/|$)).*)",
-      "destination": "/index.html"
+      "source": "/how-it-works",
+      "destination": "/how-it-works.html"
+    },
+    {
+      "source": "/how-it-works/why",
+      "destination": "/how-it-works/why.html"
+    },
+    {
+      "source": "/((?!api(?:/|$)).+)",
+      "destination": "/app.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/how-it-works/",
+      "destination": "/how-it-works",
+      "permanent": true
+    },
+    {
+      "source": "/how-it-works/why/",
+      "destination": "/how-it-works/why",
+      "permanent": true
     }
   ],
   "headers": [
@@ -56,6 +76,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(burrows|feasts)(/.*)?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },

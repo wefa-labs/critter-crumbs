@@ -10,6 +10,7 @@ export type * from "./types.js";
 export {
   copy,
   devCopy,
+  seoCopy,
   formatCopy,
   formatDevCopy,
   type CopyId,

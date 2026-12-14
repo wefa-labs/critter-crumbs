@@ -10,6 +10,7 @@ import {
   refuseCodeFromStrings,
   refuseGameInShell,
 } from "../../scripts/build-policy.mjs";
+import { publicPages } from "./public-pages.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const easChainId = process.env.EAS_CHAIN_ID || "84532";
@@ -65,6 +66,7 @@ export default defineConfig(({ command }) => ({
   },
   plugins: [
     react(),
+    publicPages(),
     {
       name: "critter-crumbs-assets-and-budgets",
       configureServer(server) {

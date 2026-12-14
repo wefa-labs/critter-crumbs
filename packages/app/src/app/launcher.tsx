@@ -25,7 +25,7 @@ export function Launcher({
 }) {
   const environment = environmentCopy();
   useEffect(() => {
-    document.title = copy["app.name"];
+    document.title = copy["seo.home.title"];
     document.getElementById("content")?.focus();
   }, []);
   return (
