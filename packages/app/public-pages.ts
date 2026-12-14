@@ -1,4 +1,4 @@
-import { copy, formatCopy, whyCopy } from "@critter-crumbs/shared";
+import { copy, formatCopy, seoCopy, whyCopy } from "@critter-crumbs/shared";
 import type { Plugin } from "vite";
 
 const site = "https://www.crittercrumbs.app";
@@ -18,15 +18,15 @@ const pages = [
     label: copy["app.name"],
     file: "index.html",
     title: copy["seo.home.title"],
-    description: copy["seo.home.description"],
-    body: paragraph(copy["seo.home.description"]),
+    description: seoCopy["seo.home.description"],
+    body: paragraph(seoCopy["seo.home.description"]),
   },
   {
     path: "/how-it-works",
     label: copy["launch.learn"],
     file: "how-it-works.html",
     title: formatCopy("app.pageTitle", { title: copy["launch.learn"] }),
-    description: copy["seo.learn.description"],
+    description: seoCopy["seo.learn.description"],
     body: `${paragraph(copy["learn.handful.body"])}
       <ul>
         <li><strong>${escape(copy["phase.gathering"])}</strong> ${escape(copy["learn.phases.gathering"])}</li>
@@ -40,7 +40,7 @@ const pages = [
     label: copy["why.title"],
     file: "how-it-works/why.html",
     title: formatCopy("app.pageTitle", { title: copy["why.title"] }),
-    description: copy["seo.why.description"],
+    description: seoCopy["seo.why.description"],
     body: `${paragraph(whyCopy["why.promise.read.body"])}
       <h2>${escape(whyCopy["why.limit.title"])}</h2>
       ${paragraph(whyCopy["why.limit.body"])}`,
@@ -51,7 +51,7 @@ type PublicPage = (typeof pages)[number];
 
 function renderShell(shell: string, page?: PublicPage) {
   const title = page?.title ?? copy["app.name"];
-  const description = page?.description ?? copy["seo.home.description"];
+  const description = page?.description ?? seoCopy["seo.home.description"];
   const url = page && `${site}${page.path}`;
   const head = [
     `<title>${escape(title)}</title>`,
@@ -66,9 +66,9 @@ function renderShell(shell: string, page?: PublicPage) {
     '<meta property="og:image:type" content="image/jpeg">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    `<meta property="og:image:alt" content="${escape(copy["seo.imageAlt"])}">`,
+    `<meta property="og:image:alt" content="${escape(seoCopy["seo.imageAlt"])}">`,
     '<meta name="twitter:card" content="summary_large_image">',
-    `<meta name="twitter:image:alt" content="${escape(copy["seo.imageAlt"])}">`,
+    `<meta name="twitter:image:alt" content="${escape(seoCopy["seo.imageAlt"])}">`,
   ];
   const html = shell.replace("</head>", `  ${head.join("\n    ")}\n  </head>`);
   if (!page) return html;

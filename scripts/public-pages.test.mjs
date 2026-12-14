@@ -19,12 +19,19 @@ test("the production build and Vercel routes expose only the three public pages 
   const rewrite = (path) => vercel.rewrites.find((rule) => matches(rule, path))?.destination;
   const origin = "https://www.crittercrumbs.app";
   const publicPaths = ["/", "/how-it-works", "/how-it-works/why"];
+  const scripts = result.output.filter((file) => file.type === "chunk");
   for (const path of publicPaths) {
     const destination = path === "/" ? "/index.html" : rewrite(path);
     const page = html.get(destination?.slice(1));
     assert.equal(typeof page, "string", `Missing built HTML for ${path}`);
     assert.ok(page.includes(`rel="canonical" href="${origin}${path}"`));
     assert.ok(page.includes('<meta property="og:image"'));
+    const description = page.match(/<meta name="description" content="([^"]+)"/)?.[1];
+    assert.ok(description, `Missing description for ${path}`);
+    assert.ok(
+      !scripts.some((file) => file.code.includes(description)),
+      `Build-only description for ${path} shipped in browser JavaScript`
+    );
     assert.ok(page.includes('<main class="public-page">'));
     assert.ok(!page.includes("noindex"));
   }
