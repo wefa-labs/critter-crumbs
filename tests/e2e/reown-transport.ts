@@ -49,6 +49,13 @@ export class EthereumProvider {
     if (method === "eth_requestAccounts") return ["0x" + "1".repeat(40)];
     if (method === "personal_sign") {
       document.body.dataset.signer = this.session?.app ?? "remote";
+      // The browser sign client reads AppKit's link separately from the relay
+      // session. A restored session can send a request without opening the app.
+      const link = JSON.parse(localStorage.getItem("WALLETCONNECT_DEEPLINK_CHOICE") ?? "null");
+      if (typeof link?.href === "string" && this.session) {
+        const href = link.href.replace(/\/$/, "");
+        window.open(`${href}/wc?requestId=1&sessionTopic=${this.session.pairingTopic}`, "_self");
+      }
       await new Promise<void>((resolve) =>
         window.addEventListener("decline-signature", () => resolve(), { once: true })
       );

@@ -90,12 +90,13 @@ export async function loadWalletConnect(
       return injected.connect(choice);
     },
   };
-  async function pairRemote(signal: AbortSignal, walletId?: string) {
+  async function pairRemote(signal: AbortSignal, resume: boolean, walletId?: string) {
     // A QR pairing or a legacy prefix with no app identity cannot stand in for a named choice.
     const key = `${sessionPrefixKey}:${chainId}:${walletId ? "app:" + walletId : "qr"}`;
-    const current = sessions.get(key);
+    const current = resume ? sessions.get(key) : undefined;
     if (current && usableSession(current.provider)) return current.connection;
-    const prefix = current ? crypto.randomUUID() : (savedPrefix(key) ?? crypto.randomUUID());
+    const prefix =
+      !resume || current ? crypto.randomUUID() : (savedPrefix(key) ?? crypto.randomUUID());
     const provider = await init(prefix);
     if (signal.aborted) throw signal.reason;
     function forget() {
@@ -163,7 +164,7 @@ export async function loadWalletConnect(
         provider.removeListener("display_uri", onUri);
         if (!paired) await connection.disconnect().catch(() => {});
       }
-      if (!paired) picker.resetWcConnection();
+      if (!paired) ConnectionController.resetUri();
     }
   }
 }

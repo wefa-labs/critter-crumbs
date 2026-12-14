@@ -3,8 +3,10 @@ import { PACKAGE_VERSION } from "@reown/appkit/constants";
 import {
   ApiController,
   ConnectionController,
+  CoreHelperUtil,
   EventsController,
   RouterController,
+  StorageUtil,
   TelemetryController,
 } from "@reown/appkit-controllers";
 import type { AccountOption } from "@critter-crumbs/core";
@@ -19,6 +21,19 @@ const { fetchUsage, _fetchWalletImage: fetchImage } = ApiController;
 // explorer list. Publish the same public results there as names and icons arrive.
 function refreshDirectory() {
   ApiController.state.explorerFilteredWallets = [...ApiController.state.recommended];
+}
+
+// A restored session emits no display_uri. The browser sign client still
+// needs the chosen app's link, which AppKit stores separately from the session.
+function canResumePairing() {
+  if (!CoreHelperUtil.isMobile()) return true;
+  const wallet = RouterController.state.data?.wallet;
+  if (!wallet?.mobile_link) return false;
+  const saved = StorageUtil.getWalletConnectDeepLink();
+  const { href } = CoreHelperUtil.formatNativeUrl(wallet.mobile_link, "");
+  if (!saved || saved.name !== wallet.name || saved.href !== href) return false;
+  ConnectionController.setWcLinking({ name: wallet.name, href });
+  return true;
 }
 
 // The full Connect view needs a chain adapter. Use AppKit's built-in EVM adapter for
@@ -64,7 +79,11 @@ export class ReownPicker extends AppKit {
 
   async choose(
     options: AccountOption[],
-    pair: (signal: AbortSignal, walletId?: string) => Promise<WalletConnectConnection>
+    pair: (
+      signal: AbortSignal,
+      resume: boolean,
+      walletId?: string
+    ) => Promise<WalletConnectConnection>
   ) {
     const client = this.connectionControllerClient;
     if (!client) throw new Error("Missing connection client");
@@ -103,7 +122,9 @@ export class ReownPicker extends AppKit {
     }
     let stopWatching = () => {};
     let stopRouting: (() => void) | undefined;
-    this.resetWcConnection();
+    ConnectionController.resetUri();
+    ConnectionController.setWcLinking(undefined);
+    ConnectionController.setRecentWallet(undefined);
     try {
       return await new Promise<AccountOption | WalletConnectConnection>((resolve, reject) => {
         let opened = false;
@@ -144,12 +165,13 @@ export class ReownPicker extends AppKit {
             // Settle AppKit's request on close even if transport initialization is still pending.
             // Otherwise a late response can close a newly opened picker.
             const session = await Promise.race([
-              pair(signal, RouterController.state.data?.wallet?.id),
+              pair(signal, canResumePairing(), RouterController.state.data?.wallet?.id),
               new Promise<void>((done) =>
                 signal.addEventListener("abort", () => done(), { once: true })
               ),
             ]);
             if (!session || signal.aborted) return;
+            if (!ConnectionController.state.wcLinking) StorageUtil.deleteWalletConnectDeepLink();
             ConnectionController.finalizeWcConnection();
             resolve(session);
           } catch (error) {

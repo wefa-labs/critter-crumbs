@@ -199,9 +199,13 @@ test.describe("phone", () => {
   test("a saved pairing reconnects only to the chosen app", async ({ page }) => {
     await page.addInitScript(() => {
       window.open = (href) => {
-        const app = new URL(String(href)).protocol;
-        document.body.dataset.pairedApp = app;
-        window.dispatchEvent(new Event("approve-pairing"));
+        const url = new URL(String(href));
+        if (url.searchParams.get("uri")?.startsWith("wc:")) {
+          document.body.dataset.pairedApp = url.protocol;
+          window.dispatchEvent(new Event("approve-pairing"));
+        } else if (url.searchParams.has("requestId") && url.searchParams.has("sessionTopic")) {
+          document.body.dataset.openedForSigning = url.protocol;
+        }
         return null;
       };
     });
@@ -213,14 +217,32 @@ test.describe("phone", () => {
     };
     await choose(/Phone App/);
     await expect(body).toHaveAttribute("data-signer", "sample:");
+    await expect(body).toHaveAttribute("data-opened-for-signing", "sample:");
     await page.reload();
+    const connect = page.getByRole("button", { name: "Connect", exact: true });
+    await connect.tap();
+    await expect(page.getByRole("alertdialog")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(connect).toBeEnabled();
     await choose(/Phone App/);
     await expect(body).toHaveAttribute("data-signer", "sample:");
     await expect(body).not.toHaveAttribute("data-paired-app");
+    await expect(body).toHaveAttribute("data-opened-for-signing", "sample:");
     await page.reload();
     await choose(/Second App/);
     await expect(body).toHaveAttribute("data-signer", "second:");
+    await expect(body).toHaveAttribute("data-opened-for-signing", "second:");
     await expect(body).not.toHaveAttribute("data-disconnected", "sample:");
+    await page.reload();
+    await choose(/Phone App/);
+    await expect(body).toHaveAttribute("data-signer", "sample:");
+    await expect(body).toHaveAttribute("data-opened-for-signing", "sample:");
+    await expect(body).toHaveAttribute("data-paired-app", "sample:");
+    await page.evaluate(() => localStorage.removeItem("WALLETCONNECT_DEEPLINK_CHOICE"));
+    await page.reload();
+    await choose(/Phone App/);
+    await expect(body).toHaveAttribute("data-paired-app", "sample:");
+    await expect(body).toHaveAttribute("data-opened-for-signing", "sample:");
   });
   for (const standalone of [false, true])
     test(`AppKit opens the phone app and waits for a signature on return (standalone=${standalone})`, async ({
