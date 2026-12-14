@@ -1,8 +1,72 @@
-import { test, expect, type Page } from "playwright/test";
+import { test, expect, type BrowserContext, type Page } from "playwright/test";
 import { readFile } from "node:fs/promises";
-import { BASE_URL } from "../stack.js";
+import {
+  canonicalJSON,
+  type Address,
+  type CloseRecord,
+  type Feast,
+  type Phase,
+  type PublishedEntry,
+  type Statement,
+} from "@critter-crumbs/shared";
+import { keccak256, stringToHex } from "viem";
+import { connectQaAccount, installQaAccount } from "./qa-account.js";
 import { connectLocal, readJson } from "./session.js";
 import { watchGameScreen, watchNextLoad } from "./watch.js";
+
+type ExpectedTotal = [crumbs: number, share: [number, number], csvShare: string];
+type StatementView = { phase: Phase; statements: Statement[] };
+type Scenario = {
+  initial: string[];
+  replacement: string;
+  totals: Record<string, ExpectedTotal>;
+};
+const scenarios: Record<Feast["kind"], Scenario> = {
+  people: {
+    initial: ["Fern", "Moss", "Fern", "Pebble", "Clover", "Hazel"],
+    replacement: "Pebble",
+    totals: {
+      Moss: [100, [1, 6], "0.166667"],
+      Fern: [160, [4, 15], "0.266667"],
+      Pebble: [140, [7, 30], "0.233333"],
+      Clover: [100, [1, 6], "0.166667"],
+      Hazel: [100, [1, 6], "0.166667"],
+      Willow: [0, [0, 1], "0.000000"],
+      Acorn: [0, [0, 1], "0.000000"],
+      Juniper: [0, [0, 1], "0.000000"],
+    },
+  },
+  options: {
+    initial: ["Community garden", "Community garden", "Shared library"],
+    replacement: "Repair workshop",
+    totals: {
+      "Community garden": [160, [8, 15], "0.533333"],
+      "Shared library": [100, [1, 3], "0.333333"],
+      "Repair workshop": [40, [2, 15], "0.133333"],
+    },
+  },
+};
+
+async function focusCritter(page: Page, names: string[], name: string) {
+  const focus = page.locator(".focus-row .focus-name");
+  await expect(focus).toBeVisible();
+  const current = names.indexOf(await focus.innerText());
+  const target = names.indexOf(name);
+  expect(current).toBeGreaterThanOrEqual(0);
+  expect(target).toBeGreaterThanOrEqual(0);
+  const forward = (target - current + names.length) % names.length;
+  const next = forward <= names.length / 2;
+  const button = page.getByRole("button", { name: next ? "Next" : "Previous", exact: true });
+  for (let step = 0; step < (next ? forward : names.length - forward); step++) await button.click();
+  await expect(focus).toHaveText(name);
+}
+
+async function setCrumbs(page: Page, names: string[], name: string, crumbs: number) {
+  await focusCritter(page, names, name);
+  const field = page.getByRole("textbox", { name: `Crumbs for ${name}`, exact: true });
+  await field.fill(String(crumbs));
+  await field.press("Enter");
+}
 
 async function submit(page: Page) {
   await page.getByRole("button", { name: "Scatter These", exact: true }).click();
@@ -12,126 +76,270 @@ async function submit(page: Page) {
     .click();
   await expect(page.locator(".dock-scattered")).toBeFocused();
 }
+
+async function ownReceipts(page: Page, path: string, count: number) {
+  const { status, body } = await readJson<{
+    ownReceipts: Omit<PublishedEntry, "attester">[];
+  }>(page, path);
+  expect(status).toBe(200);
+  expect(body.ownReceipts).toHaveLength(count);
+  return body.ownReceipts;
+}
+
+async function expectScattersHidden(page: Page, apiPath: string) {
+  for (const endpoint of ["key", "ballots"]) {
+    const { status, body } = await readJson(page, `${apiPath}/${endpoint}`);
+    expect(status).toBe(400);
+    expect(body).toMatchObject({ error: "scatter.closed" });
+  }
+  await expect(page.getByRole("heading", { name: "Results", exact: true })).toHaveCount(0);
+}
+
+async function downloadResults(page: Page) {
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download CSV", exact: true }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^feast-.+-results\.csv$/);
+  return readFile(await download.path(), "utf8");
+}
+
 for (const kind of ["people", "options"] as const)
   for (const simple of [true, false])
-    test(`${kind} lifecycle in ${simple ? "Simple view" : "3D"} opens independently and exports the latest scatter`, async ({
+    test(`${kind} lifecycle in ${simple ? "Simple view" : "default view"} opens independently and exports the latest scatter`, async ({
       browser,
+      baseURL,
       request,
     }, testInfo) => {
-      test.setTimeout(120000);
+      test.setTimeout(240_000);
+      if (!baseURL || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL))
+        throw new Error("Lifecycle QA requires a loopback dev stack");
+      const origin = baseURL;
+      const { initial, replacement, totals } = scenarios[kind];
       const seeded = await request.post("/api/dev/seed", {
         data: { kind, phase: "gathering" },
       });
       expect(seeded.ok()).toBe(true);
-      const { feasts } = await seeded.json(),
-        feast = feasts[0];
-      const contexts = await Promise.all(
-        [1, 2].map(() =>
-          browser.newContext({ baseURL: BASE_URL, viewport: { width: 375, height: 812 } })
-        )
-      );
+      const {
+        feasts: [feast],
+        accounts,
+      } = (await seeded.json()) as {
+        feasts: [Feast];
+        accounts: { address: Address; name: string }[];
+      };
+      const feastPath = `/feasts/${feast.id}`;
+      const apiPath = `/api${feastPath}`;
+      const contexts: BrowserContext[] = [];
+      const errors: string[] = [];
+      const requests: string[] = [];
+      async function newPage(context: BrowserContext) {
+        const page = await context.newPage();
+        page.on("pageerror", (error) => errors.push(error.message));
+        page.on("request", (value) => requests.push(value.url()));
+        return page;
+      }
+      async function openPage(index: number) {
+        const context = await browser.newContext({
+          baseURL: origin,
+          viewport: { width: 375, height: 812 },
+        });
+        contexts.push(context);
+        await context.addInitScript(
+          ({ origin, simple }) => {
+            if (location.origin === origin)
+              localStorage.setItem("cc.view.simple", simple ? "1" : "0");
+          },
+          { origin, simple }
+        );
+        const page = await newPage(context);
+        if (simple) await installQaAccount(page, origin, feast, index);
+        return page;
+      }
       try {
-        for (const context of contexts)
-          await context.addInitScript(
-            (value) => localStorage.setItem("cc.view.simple", value ? "1" : "0"),
-            simple
-          );
-        const pages = await Promise.all(contexts.map((context) => context.newPage())),
-          [first, second] = pages as [Page, Page],
-          errors: string[] = [],
-          requests: string[] = [];
-        for (const page of pages) {
-          page.on("pageerror", (error) => errors.push(error.message));
-          page.on("request", (value) => requests.push(value.url()));
-        }
-        for (const [i, page] of pages.entries()) {
-          await page.goto(`/feasts/${feast.id}`);
-          await connectLocal(page, i + 1);
-        }
-        const text = "A concrete contribution for this rehearsal.\nhttps://example.com/notes";
-        const editor = first.locator(".statement-editor textarea").first();
+        const connect = (page: Page, index: number) =>
+          simple ? connectQaAccount(page) : connectLocal(page, index);
+        const first = await openPage(1);
+        await first.goto(feastPath, { waitUntil: "domcontentloaded" });
+        await connect(first, 1);
+        const second = await openPage(2);
+        await second.goto(feastPath, { waitUntil: "domcontentloaded" });
+        await connect(second, 2);
+        const contribution = "A concrete contribution for this rehearsal.";
+        const text = `${contribution}\nhttps://example.com/notes`;
+        const statement = first.locator(".statement-editor").first();
+        const editor = statement.getByRole("textbox");
+        const save = statement.getByRole("button", { name: "Save statement", exact: true });
+        await expect(editor).toHaveValue(/\S/);
         await editor.fill(text);
-        await first
-          .locator(".statement-editor")
-          .first()
-          .getByRole("button", { name: "Save statement" })
-          .click();
-        await expect(first.getByText("Saved.", { exact: true }).first()).toBeVisible();
+        await expect(editor).toHaveValue(text);
+        await expect(statement.getByText("Saved.", { exact: true })).toHaveCount(0);
+        await save.click();
+        await expect(statement.getByText("Saved.", { exact: true })).toHaveCount(1);
+        await expect(editor).toHaveValue(text);
+        const authorAddress = accounts[0]!.address;
+        const savedStatement = expect.objectContaining({ authorAddress, body: text });
+        const authorView = await readJson<StatementView>(first, apiPath);
+        expect(authorView.status).toBe(200);
+        expect(authorView.body.phase).toBe("gathering");
+        expect(authorView.body.statements).toContainEqual(savedStatement);
+        const observer = await readJson<{ address: Address }>(second, "/api/me");
+        expect(observer.status).toBe(200);
+        expect(observer.body.address).toBe(accounts[1]!.address);
+        const hidden = await readJson<StatementView>(second, apiPath);
+        expect(hidden.status).toBe(200);
+        expect(hidden.body.phase).toBe("gathering");
+        expect(hidden.body.statements).not.toContainEqual(
+          expect.objectContaining({ authorAddress })
+        );
+        expect(hidden.body.statements).not.toContainEqual(
+          expect.objectContaining({ body: expect.stringContaining(contribution) })
+        );
+        expect(
+          (await request.post("/api/dev/time", { data: { now: feast.gatheringEndsAt } })).ok()
+        ).toBe(true);
+        const revealed = await readJson<StatementView>(second, apiPath);
+        expect(revealed.status).toBe(200);
+        expect(revealed.body.phase).toBe("scattering");
+        expect(revealed.body.statements).toContainEqual(savedStatement);
+        await second.goto(`${feastPath}/read`, { waitUntil: "domcontentloaded" });
+        await expect(second.locator(".phone-statement")).toBeVisible();
+        for (let i = 0; i < feast.targets.findIndex((target) => target.name === "Moss"); i++)
+          await second.locator(".dock-turn").last().click();
         await expect(
-          second.getByText("A concrete contribution for this rehearsal.", { exact: false })
-        ).toHaveCount(0);
-        await first.request.post("/api/dev/time", { data: { now: feast.gatheringEndsAt } });
-        await first.goto(`/feasts/${feast.id}/read`);
-        await expect(first.locator(".phone-statement")).toBeVisible();
-        for (
-          let i = 0;
-          i < feast.targets.findIndex((t: { name: string }) => t.name === "Moss");
-          i++
-        )
-          await first.locator(".dock-turn").last().click();
-        await expect(
-          first.locator(".statement-text").filter({ hasText: "A concrete contribution" })
+          second.locator(".statement-text").filter({ hasText: contribution })
         ).toBeVisible();
         expect(requests.some((url) => /(?:\/three\/|\/three[-.]|@react-three)/.test(url))).toBe(
           false
         );
         const screens: Awaited<ReturnType<typeof watchGameScreen>>[] = [];
-        for (const [i, page] of pages.entries()) {
-          await page.goto(`/feasts/${feast.id}/scatter`);
-          await page
-            .getByRole("button", { name: "Your critter and settings", exact: true })
-            .click();
-          await page.getByRole("button", { name: "Disconnect", exact: true }).click();
-          await connectLocal(page, i + 1);
-          if (simple) await expect(page.locator("canvas")).toHaveCount(0);
-          else {
-            await expect(page.locator(".game-scene .portrait-v2").first()).toBeVisible();
-            await expect(page.locator("canvas")).toHaveCount(0);
+        const received: PublishedEntry[] = [];
+        const names = feast.targets.map((target) => target.name);
+        const gatheringPages = [first, second];
+        for (const [i, name] of initial.entries()) {
+          const gatheringPage = gatheringPages[i];
+          const page = gatheringPage ?? (await openPage(i + 1));
+          if (gatheringPage) await page.context().clearCookies();
+          await page.goto(`${feastPath}/scatter`, { waitUntil: "domcontentloaded" });
+          await connect(page, i + 1);
+          const { status, body: profile } = await readJson<{ address: Address }>(page, "/api/me");
+          expect(status).toBe(200);
+          expect(profile.address).toBe(accounts[i]!.address);
+          await expect(page.locator(".game-scene .portrait-v2").first()).toBeVisible();
+          await expect(page.locator("canvas")).toHaveCount(0);
+          const screen = await watchGameScreen(page);
+          if (kind === "people") {
+            await focusCritter(page, names, accounts[i]!.name);
+            const focus = page.locator(".focus-row");
+            await expect(focus).toContainText("You");
+            await expect(focus.getByRole("textbox")).toHaveCount(0);
+            await expect(focus.getByRole("button")).toHaveCount(0);
+            await page.getByRole("button", { name: "You", exact: true }).press("Enter");
+            await expect(page.locator(".crumbs-left-count")).toHaveText("100");
           }
-          // From here to the feast, any moment with no game screen, or a screen with no floor, fails.
-          screens.push(await watchGameScreen(page));
-          const inputs = page.locator(".focus-count input");
-          await inputs.nth(0).fill("100");
-          await inputs.nth(0).press("Enter");
+          await setCrumbs(page, names, name, 100);
           await submit(page);
+          const [receipt] = await ownReceipts(page, apiPath, 1);
+          received.push({ ...receipt!, attester: profile.address });
+          if (gatheringPage) screens.push(screen);
+          else {
+            await expectScattersHidden(page, apiPath);
+            expect(await screen.lapses()).toEqual([]);
+            await page.close();
+          }
         }
-        const inputs = first.locator(".focus-count input");
-        await inputs.nth(0).fill("60");
-        await inputs.nth(0).press("Enter");
-        await first
-          .getByRole("button", {
-            name: new RegExp(
-              `^${(kind === "people" ? "Fern" : feast.targets[1].name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, \\d+ crumbs?$`
-            ),
-          })
-          .click();
-        await inputs.nth(0).fill("40");
-        await inputs.nth(0).press("Enter");
+        await setCrumbs(first, names, initial[0]!, 60);
+        await setCrumbs(first, names, replacement, 40);
         await submit(first);
-        const { body: updated } = await readJson<{
-          ownReceipts: unknown[];
-          registration: { identity: string };
-        }>(first, `/api/feasts/${feast.id}`);
-        expect(updated.ownReceipts).toHaveLength(2);
+        const [, latest] = await ownReceipts(first, apiPath, 2);
+        received.push({ ...latest!, attester: received[0]!.attester });
+        for (const page of gatheringPages) await expectScattersHidden(page, apiPath);
         await first.screenshot({ path: testInfo.outputPath("scatter-375.png"), fullPage: true });
         for (const screen of screens) expect(await screen.lapses()).toEqual([]);
-        await first.request.post("/api/dev/time", { data: { now: feast.scatteringEndsAt } });
-        await first.request.post("/api/dev/release-key", {
-          data: { identity: updated.registration.identity },
-        });
-        // from the reload's first game screen through the feast to the results, any lapse fails
-        for (const page of pages) {
-          screens.push(await watchNextLoad(page));
-          await page.reload();
-          await expect(page.locator("[data-result-hash]")).toBeVisible();
+        expect(
+          (await request.post("/api/dev/time", { data: { now: feast.scatteringEndsAt } })).ok()
+        ).toBe(true);
+        const {
+          status,
+          body: { closeRecord },
+        } = await readJson<{ closeRecord: CloseRecord }>(first, `${apiPath}/ballots`);
+        expect(status).toBe(200);
+        expect(closeRecord.published).toEqual(received);
+        const counted = received.slice(1);
+        expect(closeRecord.counted).toEqual(counted);
+        expect([...names].sort()).toEqual(Object.keys(totals).sort());
+        const targetTotals = [...feast.targets]
+          .sort((a, b) => a.position - b.position)
+          .map((target) => {
+            const [crumbs, share, csvShare] = totals[target.name]!;
+            return { target, crumbs, share, csvShare };
+          });
+        const hash = keccak256(
+          stringToHex(
+            canonicalJSON({
+              feastId: feast.id,
+              publishedSetHash: closeRecord.publishedSetHash,
+              crumbsIssued: 100,
+              counted: counted.map(({ uid }) => uid),
+              totals: targetTotals.map(({ target, crumbs, share }) => ({
+                targetId: target.id,
+                crumbs,
+                share,
+              })),
+            })
+          )
+        );
+        const csv = [
+          "critter,address,crumbs,share",
+          ...targetTotals.map(
+            ({ target, crumbs, csvShare }) =>
+              `${target.name},${target.ownerAddress ?? ""},${crumbs},${csvShare}`
+          ),
+          "",
+        ].join("\r\n");
+        const expectedRows = targetTotals
+          .filter(({ crumbs }) => crumbs > 0)
+          .sort((a, b) => b.crumbs - a.crumbs)
+          .map(({ target, crumbs }) => ({ name: target.name, crumbs: String(crumbs) }));
+        // Each retained context opens the result with its own session and receipt history.
+        for (const [i, context] of contexts.entries()) {
+          const gatheringPage = gatheringPages[i];
+          const page = gatheringPage ?? (await newPage(context));
+          const screen = await watchNextLoad(page);
+          if (gatheringPage) await page.reload({ waitUntil: "domcontentloaded" });
+          else await page.goto(`${feastPath}/scatter`, { waitUntil: "domcontentloaded" });
+          const { status, body: profile } = await readJson<{ address: Address }>(page, "/api/me");
+          expect(status).toBe(200);
+          expect(profile.address).toBe(accounts[i]!.address);
+          await expect(page.locator("[data-result-hash]")).toHaveAttribute(
+            "data-result-hash",
+            hash,
+            { timeout: 20_000 }
+          );
           const skip = page.getByRole("button", { name: "Skip to results", exact: true });
           if (await skip.isVisible()) await skip.press("Enter");
           await expect(page.getByRole("heading", { name: "Results", exact: true })).toBeFocused();
           await expect(page.locator("h1")).toHaveCount(1);
-        }
-        for (const screen of screens.slice(-2)) {
+          await expect(
+            page
+              .locator(".results-list")
+              .getByText(
+                `${initial.length} of 8 scattered · ${initial.length * 100} crumbs in all`,
+                { exact: true }
+              )
+          ).toBeVisible();
+          const rows = await page.locator(".results-row").evaluateAll((rows) =>
+            rows.map((row) => ({
+              name: row.querySelector(".results-name")?.textContent,
+              crumbs: row.querySelector(".results-amount")?.firstChild?.textContent,
+            }))
+          );
+          expect(rows).toEqual(expectedRows);
+          await page.getByText("Result fingerprint", { exact: true }).click();
+          await expect(page.locator(".results-fingerprint code")).toBeVisible();
+          await expect(page.locator(".results-fingerprint code")).toHaveText(hash);
+          expect(await downloadResults(page)).toBe(csv);
           expect(await screen.states()).toContain("results");
           expect(await screen.lapses()).toEqual([]);
+          if (page !== first) await page.close();
         }
         // the page behind Why nobody can peek, from the results, comes back to them settled, without playing the feast again
         await first.getByRole("link", { name: "Why nobody can peek", exact: true }).click();
@@ -143,29 +351,10 @@ for (const kind of ["people", "options"] as const)
         await expect(
           first.getByRole("button", { name: "Skip to results", exact: true })
         ).toHaveCount(0);
-        const hash = await first.locator("[data-result-hash]").getAttribute("data-result-hash");
-        expect(hash).toMatch(/^0x[0-9a-f]{64}$/);
-        await expect(second.locator("[data-result-hash]")).toHaveAttribute(
-          "data-result-hash",
-          hash!
-        );
-        await expect(
-          first
-            .locator(".results-list")
-            .getByText("2 of 8 scattered · 200 crumbs in all", { exact: true })
-        ).toBeVisible();
         // who did not scatter is named as the burrow knows them, in an options feast too, where nobody is a critter (QA lifecycle-04)
         const unscattered = first.locator(".results-sum").filter({ hasText: "didn't scatter." });
-        await expect(unscattered).toContainText("Pebble");
+        await expect(unscattered).toContainText("Juniper");
         await expect(unscattered).not.toContainText("0x");
-        const downloadPromise = first.waitForEvent("download");
-        await first.getByRole("button", { name: "Download CSV", exact: true }).click();
-        const download = await downloadPromise;
-        expect(download.suggestedFilename()).toMatch(/^feast-.+-results\.csv$/);
-        const path = await download.path();
-        const csv = await readFile(path!, "utf8");
-        expect(csv).toContain("critter,address,crumbs,share\r\n");
-        expect(csv.trim().split("\r\n")).toHaveLength(feast.targets.length + 1);
         await first.screenshot({ path: testInfo.outputPath("results-375.png"), fullPage: true });
         expect(errors).toEqual([]);
       } finally {

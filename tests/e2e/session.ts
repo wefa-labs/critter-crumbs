@@ -20,10 +20,21 @@ export async function connectLocal(
   name = "Avery",
   click: (target: Locator) => Promise<void> = (target) => target.click()
 ) {
+  await connectAccount(page, `Rehearsal critter ${index}`, name, click);
+}
+
+export async function connectAccount(
+  page: Page,
+  optionName: string,
+  name = "Avery",
+  click: (target: Locator) => Promise<void> = (target) => target.click()
+) {
   const connect = page.getByRole("button", { name: /^Connect( to join)?$/ });
-  await expect(connect).toBeEnabled();
+  const option = page.getByRole("button", { name: optionName, exact: true });
+  await expect(connect).toBeEnabled({ timeout: 15_000 });
   await click(connect);
-  await click(page.getByRole("button", { name: `Rehearsal critter ${index}`, exact: true }));
+  await expect(option).toBeVisible({ timeout: 15_000 });
+  await click(option);
   // connected: your critter's face in a header, or the first meeting over the screen
   await expect(
     page
@@ -31,9 +42,7 @@ export async function connectLocal(
       .or(page.locator(".first-meeting"))
       .first()
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: `Rehearsal critter ${index}`, exact: true })
-  ).toHaveCount(0);
+  await expect(option).toHaveCount(0);
   const { status, body: profile } = await readJson<{
     ensName: string | null;
     displayName: string | null;

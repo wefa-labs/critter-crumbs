@@ -1,8 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { copy, whyCopy } from "@critter-crumbs/shared";
 import { Why } from "../src/app/why.js";
+import { Launcher } from "../src/app/launcher.js";
 
 /* The page behind "Why nobody can peek" (docs/reviews/first-steps-2026-11, F4 and decisions D2 and D3), rendered to
    static markup: its sections in the review's order, every line of it shown, the only two ways out of the app, and none
@@ -68,9 +69,32 @@ describe("the page behind Why nobody can peek", () => {
     for (const name of ["Shutter", "EAS", "Gnosis", "Base"]) expect(elsewhere).not.toContain(name);
   });
 
-  it("shows every line it has, so none is kept that the page has lost", () => {
-    const shown = words(markup);
-    for (const [id, line] of Object.entries(whyCopy)) expect(shown, id).toContain(line);
+  it.each([
+    ["84532", "production", "why.runs.beta", "Beta · Testnet"],
+    ["8453", "preview", "why.runs.mainnet", "Beta · Mainnet rehearsal"],
+    ["8453", "production", "why.runs.live", "Mainnet"],
+  ] as const)("identifies Base chain %s on %s in the launcher, header and Why", (chain, target, network, badge) => {
+    vi.stubEnv("EAS_CHAIN_ID", chain);
+    vi.stubEnv("VERCEL_ENV", target);
+    try {
+      const shown = words(renderToStaticMarkup(createElement(Why, { sound: null })));
+      const launcher = words(
+        renderToStaticMarkup(
+          createElement(Launcher, { sound: null, notice: "", busy: false, connect: () => {} })
+        )
+      );
+      for (const surface of [shown, launcher]) {
+        expect(surface).toContain(badge);
+        if (network === "why.runs.live") expect(surface).not.toMatch(/rehearsal|testnet|beta/i);
+      }
+      for (const [id, line] of Object.entries(whyCopy)) {
+        if (["why.runs.beta", "why.runs.mainnet", "why.runs.live"].includes(id) && id !== network)
+          expect(shown, id).not.toContain(line);
+        else expect(shown, id).toContain(line);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("links out of the app only from the source, by two links that say they go to GitHub, each a full-size target", () => {

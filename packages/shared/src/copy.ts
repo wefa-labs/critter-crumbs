@@ -89,8 +89,12 @@ export const copy = {
   "session.message":
     "Critter Crumbs\n\nConnect as {address}\n\nNonce: {nonce}\nIssued: {issued}\nExpires: {expires}",
   "app.name": "Critter Crumbs",
+  "seo.home.title": "Critter Crumbs | Decide how to share a group budget",
   "app.environment.label": "Development status",
   "app.environment.badge": "Beta · Testnet",
+  "app.environment.mainnet": "Beta · Mainnet rehearsal",
+  "app.environment.live": "Live · Mainnet",
+  "app.environment.liveChip": "Live",
   "app.environment.help": "Still in development. Rehearsal only.",
   "app.environment.chip": "Beta",
   "app.tagline": "Everyone gets a handful of crumbs to share.",
@@ -401,6 +405,17 @@ export const copy = {
   "game.share.separator": " · ",
   "game.sleep.symbol": "z",
   "game.critter.crumbs": "{name}, {n} crumbs",
+} as const;
+
+/** The public page build writes this copy into HTML. Keep it out of the app shell. */
+export const seoCopy = {
+  "seo.home.description":
+    "Split a group budget or recognise contributions. Everyone gets the same crumbs to give, and each scatter stays encrypted until the feast.",
+  "seo.learn.description":
+    "See how a feast works, try scattering ten practice crumbs, and find out how those crumbs become each critter’s share.",
+  "seo.why.description":
+    "See how Critter Crumbs keeps individual scatters encrypted until the feast and what changes once the key is released.",
+  "seo.imageAlt": "The Critter Crumbs wordmark above four critters and a pile of golden crumbs.",
 } as const;
 
 /**

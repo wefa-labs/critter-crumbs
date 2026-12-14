@@ -1,5 +1,5 @@
 /** Server-only public entry for Vercel, local tooling and hermetic API tests. */
-export { default } from "./runtime.js";
+export { default, deploymentStorage } from "./runtime.js";
 export {
   createApi,
   type ApiDependencies,

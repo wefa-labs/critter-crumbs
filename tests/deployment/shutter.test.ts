@@ -75,3 +75,13 @@ test("deployment timelock preflight rejects an unauthenticated HTTP 200", async 
     })
   ).rejects.toThrow("API key");
 });
+test("mainnet cannot fall back to anonymous Shutter validation", async () => {
+  await expect(
+    shutterPreflight({
+      ...input,
+      mode: "mainnet",
+      apiBase: "https://shutter-api.shutter.network",
+      fetch: fixture(),
+    })
+  ).rejects.toThrow("SHUTTER_API_KEY");
+});

@@ -392,7 +392,9 @@ Validation is a hand-written set of small parsers in `/src/shared/validate.ts` (
 
 **Neon Postgres via the Vercel Marketplace (T1).** Checked 2026-09-02: Vercel's first-party storage is Blob and Global Config; KV and Postgres were sunset in favour of Marketplace providers (Upstash for Redis, Neon for Postgres). The data here is relational (burrows → members → feasts → targets, statements, ballots, participants) and must be retained indefinitely (R17); Postgres fits and a KV store would re-invent it. Ciphertexts are under 1 KB, so Vercel Blob is not needed; if a future payload grows past a few KB, ballots move to Blob with the row keeping the pointer. Provision with `vercel install neon`; the driver is `@neondatabase/serverless` over HTTP (no connection pool to manage in functions).
 
-**Vercel Functions**: Node.js runtime, one function per route file under `/api`, region pinned next to the Neon branch. Every path the handler answers needs its route file: for any other `/api` path Vercel answers with a 404 of its own and the handler is never asked. The API tests fail on an answer from a path that has none (`tests/api/route-files.ts`). A `vercel.json` rewrites everything except `/api/*` to `index.html` and sets the headers of §2. Preview deployments per branch; the production project is the rehearsal and October deployment.
+**Vercel Functions**: Node.js runtime, one function per route file under `/api`, region pinned next to the Neon branch. Every path the handler answers needs its route file: for any other `/api` path Vercel answers with a 404 of its own and the handler is never asked. The API tests fail on an answer from a path that has none (`tests/api/route-files.ts`). `vercel.json` sets the headers of §2. Preview deployments per branch; the production project is the rehearsal and October deployment.
+
+The Vite build emits public HTML for `/`, `/how-it-works`, and `/how-it-works/why`. Each response includes a page description, canonical URL, share card, and readable content before JavaScript runs. The sitemap lists these three URLs. Vercel serves the other app routes from a shell with generic share metadata and `noindex`. It also sends `X-Robots-Tag: noindex` on burrow and feast URLs. The crawler rules let search engines read those directives.
 
 **Static assets**: the wordmark’s face (Grandstander Black, OFL, one WOFF2 file under `/public/fonts` holding only the wordmark’s letters, with its licence beside it), the sound set (sixteen MP3 files under `/public/audio`, 5.6 MB, none in the first load; `docs/research/audio-assets.md`), the three paintings, the four plates painted from two of them for the game's floor and the layers cut from the third (`/public/scenes`; `docs/explorations/floor-plates`), all under `/public`, all same-origin.
 
@@ -453,19 +455,19 @@ critter-crumbs/
 |---|---|---|
 | `SHUTTER_MODE` | `mock` (default) or `chiado` | `mainnet` |
 | `SHUTTER_API_BASE`, `SHUTTER_API_KEY` | Chiado URL when not mock | mainnet URL, key (**V2**) |
-| `EAS_CHAIN_ID`, `EAS_ADDRESS`, `EAS_BALLOT_SCHEMA_UID`, `EAS_RESULT_SCHEMA_UID` | Base Sepolia | Base |
-| `BASE_RPC_URL` (server verification), `VITE_BASE_RPC_URL` (client) | Sepolia public RPC | a provider key |
+| `EAS_CHAIN_ID`, `EAS_ADDRESS`, `EAS_BALLOT_SCHEMA_UID`, `EAS_RESULT_SCHEMA_UID` | Base Sepolia | Base. The browser build uses the same public `EAS_CHAIN_ID` as the server. |
+| `BASE_RPC_URL` (server verification), `VITE_BASE_RPC_URL` (client) | Sepolia public RPC | Private server RPC and browser-safe Base RPC |
 | `VITE_REOWN_PROJECT_ID` | Optional public Reown project ID | Set at build time to offer Reown AppKit. The legacy variable `VITE_WALLETCONNECT_PROJECT_ID` still works. |
 | `MAINNET_RPC_URL` | any | a provider key (ENS) |
 | `LOCAL_ENS` | the local API (`scripts/local-api.ts`) has no mainnet RPC and finds no names, as production finds none for most addresses; `unavailable` fails every lookup instead, to show the ENS notice (`err.ensUnavailable`) | not read |
-| `DATABASE_URL` | Neon dev branch | Neon main |
-| `SESSION_SECRET`, `MOCK_SECRET` | random | random; mock unused |
-| `DEV_ENDPOINTS_ENABLED` | `1` | unset |
-| `APP_ORIGIN` | `http://localhost:5173` | `https://crittercrumbs.app` |
+| `DATABASE_URL` | Neon dev branch | Mainnet uses `REHEARSAL_DATABASE_URL` in Preview and `PRODUCTION_DATABASE_URL` in production, each with its own migrated Neon endpoint |
+| `SESSION_SECRET`, `MOCK_SECRET` | random | Mainnet uses separate `REHEARSAL_SESSION_SECRET` and `PRODUCTION_SESSION_SECRET` values. No mock secret |
+| `DEV_ENDPOINTS_ENABLED` | `1` | `0` |
+| `APP_ORIGIN` | `http://localhost:5173` | Exact HTTPS Preview origin or `https://www.crittercrumbs.app` in production |
 
 **Until mainnet (decision of 2026-10-08).** Production runs on testnet until Shutter's mainnet access arrives (#17, #18): `SHUTTER_MODE=chiado` with no API key, EAS on Base Sepolia, and `APP_ORIGIN` `https://www.crittercrumbs.app`. The right-hand column above is the mainnet target; `docs/build/deployment.md` holds the live values. Until then the rehearsal runs on the testnet production and records no public result (`docs/decisions.md`, 2026-10-10).
 
-**T8** — the rehearsal runs on the production configuration: mainnet Shutter, Base mainnet, `crittercrumbs.app`. The point of the rehearsal is the real path; Base gas is cents and the registration limit of five per day is ample. The rehearsal's fake feast also posts its public result on Base (**T13**), so the recording path is exercised before it matters.
+**T8** The mainnet rehearsal uses synthetic data on a protected Preview branch with Gnosis Shutter and Base. The [hosted build](build/deployment.md#build-and-check-each-mainnet-target) checks its branch, target, exact origin, storage, authenticated Shutter and both schemas before publication. Only the public chain and target select environment copy. Both the rehearsal and the first live people feast keep results within the burrow. Payment is separate.
 
 ## 14. Testing and development
 

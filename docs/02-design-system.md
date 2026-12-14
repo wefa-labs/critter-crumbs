@@ -598,9 +598,16 @@ IDs are stable; `{}` marks interpolation. Plural forms use `Intl.PluralRules`; t
 | `app.name` | Critter Crumbs |
 | `app.environment.label` | Development status (the name of the header chip and of the launcher's beta line) |
 | `app.environment.badge` | Beta · Testnet (the line on the launcher's plate; with `app.environment.help`, what the chip reads to a screen reader) |
+| `app.environment.mainnet` | Beta · Mainnet rehearsal (Base Preview) |
+| `app.environment.live` | Live · Mainnet (Base production, without rehearsal help) |
+| `app.environment.liveChip` | Live (Base production header) |
+| `why.runs.live` | This feast uses Gnosis Chain and Base mainnet. Scattering is free. The burrow handles payments separately. |
 | `app.environment.help` | Still in development. Rehearsal only. |
 | `app.environment.chip` | Beta (the chip beside the burrow line in every header, D32) |
 | `app.tagline` | Everyone gets a handful of crumbs to share. |
+| `seo.home.title` | The browser and sharing title for the homepage |
+| `seo.home.description` / `seo.learn.description` / `seo.why.description` | Descriptions for search results and shared links |
+| `seo.imageAlt` | The Critter Crumbs wordmark above four critters and a pile of golden crumbs. |
 | `app.unavailable` | Can't open this right now (the title over the store being out of reach, `err.storeUnreachable`, and over a screen that did not arrive, `err.screenLoad`) |
 | `action.connect` | Connect |
 | `action.disconnect` | Disconnect |
@@ -678,7 +685,8 @@ The page behind Why nobody can peek keeps its own lines in `packages/shared/src/
 | `why.runs.gnosis.lead` | Gnosis Chain |
 | `why.runs.gnosis.body` | Shutter’s key holders release the key at the deadline. It is split between them, so none of them can open a feast alone, and Shutter covers the fee. |
 | `why.runs.base.lead` | Base |
-| `why.runs.base.body` | Each scatter is signed as an EAS attestation and kept off the chain. Only a public result, if the burrow chooses one, is written to Base, and that is the one time anyone pays. |
+| `why.runs.base.body` | Each scatter is signed as an EAS attestation and kept off the chain. |
+| `why.runs.mainnet` | This rehearsal uses Gnosis Chain and Base mainnet. Connecting and scattering cost nothing. |
 | `why.runs.ethereum.lead` | Ethereum |
 | `why.runs.ethereum.body` | Names, looked up once and only ever read. |
 | `why.source.title` | The source |

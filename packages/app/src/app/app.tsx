@@ -13,6 +13,7 @@ import {
   type StoredSetting,
 } from "../sim/settings.js";
 import { createSession } from "./session.js";
+import { appChainId } from "../network.js";
 import { createAudio, UNLOCK_EVENTS, type MusicTrack } from "../audio/index.js";
 import { AudioProvider } from "../audio/context.js";
 import { Announcements } from "./announcements.js";
@@ -245,7 +246,7 @@ export function App() {
         const { createInjectedAccountProvider } = await retryOnce(
           () => import("../crypto/index.js")
         );
-        const chainId = 84532;
+        const chainId = appChainId();
         const injected = createInjectedAccountProvider({ chainId });
         if (projectId) {
           const { createWalletConnectAccountProvider } = await retryOnce(

@@ -1,8 +1,10 @@
 # Rehearsal run sheet
 
-The rehearsal runs on production at https://www.crittercrumbs.app. Until the mainnet Shutter key arrives, production is on testnet: Shutter on Chiado and EAS on Base Sepolia ([deployment.md](deployment.md)).
+Use https://www.crittercrumbs.app to rehearse with Shutter on Chiado and EAS on Base Sepolia. For a [mainnet rehearsal](deployment.md#rehearse-on-mainnet-in-preview), use the isolated preview and share its address with the group. Use synthetic data in either environment.
 
-PRD §10 asks for a full dry run, start to finish, with fake critters and fake statements, on the real deployment and with the real people. Everything it finds is fixed, or consciously accepted, before the October feast.
+For the first live allocation, rehearse with about six contributors on the protected mainnet Preview. Use fake statements and predetermined example scatters. Keep results within the burrow. Use the Preview address throughout, including for the solo smoke test below. The Chiado timings in the historical instructions do not predict mainnet finality.
+
+Confirm that statements stay hidden during gathering and that nobody can open a scatter early. Replace one scatter, leave one participant without a scatter, and compare the latest expected totals, CSV and result hash on independent devices after release. Stop on missing receipts, unreadable scatters or any mismatch. The production access target is December 17, 2026. The live feast has no fixed date.
 
 ## Readiness checked on 12 October 2026
 
@@ -10,7 +12,7 @@ The hosted testnet is available for rehearsal. Read-only checks confirmed the pu
 
 Run the solo smoke feast below before inviting the group: these checks do not prove a new live registration, encrypted scatter or timed key release. Browser rehearsal tests use the local mock stack; they cannot supply that live proof. Use fake statements and a test allocation, with at least three connected members for the people feast. Keep “Who sees the result?” on “Burrow only”: hosted public-result recording is disabled in this build. Connecting and scattering need no funds.
 
-The app shows “Beta · Testnet” and “Still in development. Rehearsal only.” on every route. Mainnet remains blocked on the Shutter setup and coordinated chain configuration described in [moving production to mainnet](deployment.md#moving-production-to-mainnet). Keep the beta notice aligned with that migration.
+The public app shows “Beta · Testnet”. The isolated preview says “Beta · Mainnet rehearsal” when configured for mainnet. Complete the [Preview preflight](deployment.md#rehearse-on-mainnet-in-preview) before inviting the group there.
 
 ## 1. The day before: a solo smoke feast
 
@@ -25,7 +27,7 @@ This proves the live trust chain on Chiado before anyone else joins: registratio
 5. During gathering, write a statement for each option.
 6. When scattering opens:
    1. Read the statements, then give all your crumbs.
-   2. Confirm. Your extension asks to switch to Base Sepolia, and the first time to add it. Approve, then sign. Expect "Scattered.".
+   2. Confirm. Your extension may ask you to switch to Base Sepolia on the public app or Base on the mainnet preview. Approve, then sign. Expect "Scattered.".
    3. Change the scatter once and save again. The latest one counts.
 7. When scattering closes:
    1. The circle dims, then "The feast is being laid out" appears.
@@ -47,10 +49,10 @@ This proves the live trust chain on Chiado before anyone else joins: registratio
 
 Send this before the rehearsal.
 
-- **On a phone:** open the link inside the browser of the app you connect with, such as MetaMask, Coinbase Wallet, Rainbow or Rabby. There is no QR-code connect yet, so plain Safari or Chrome on a phone has nothing to connect with.
+- **On a phone:** try Connect with Reown from the invited browser, then return after signing. Also check the browser inside your account app.
 - **On a computer:** use a browser with one of those extensions.
 - **Connecting** signs a short message. It costs nothing.
-- **Scattering** asks you to switch to Base Sepolia, a test network, and the first time to add it. Approve both, then sign. It costs nothing and needs no tokens.
+- **Scattering** may ask you to switch to Base Sepolia on the public app or Base on the mainnet preview, and to add the network the first time. Approve, then sign. It costs nothing and needs no tokens.
 
 ## 3. The rehearsal
 
@@ -91,7 +93,7 @@ Send this before the rehearsal.
 ## 4. After
 
 - Write down every issue. Decide for each: fix before October, or accept it knowingly. File the fixes as issues.
-- Then move production to mainnet ([deployment.md](deployment.md#moving-production-to-mainnet)).
+- Record the outcome before making a separate [production decision](deployment.md#moving-production-to-mainnet).
 
 ## Known rough edges on testnet
 
