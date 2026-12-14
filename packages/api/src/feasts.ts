@@ -152,6 +152,25 @@ export function createFeasts(db: Database, clock: () => number, timelock?: Timel
     if (!row || row.created_by !== actor) throw new HttpError(403, "err.generic");
     return row;
   }
+  function registrationPending(row: Row, now: number) {
+    return (
+      row.shutter_registration_started_at !== null &&
+      now - milliseconds(row.shutter_registration_started_at) < 60000
+    );
+  }
+  function openingCredit(snapshot: BurrowSnapshot, coverage: Row[]) {
+    if (!coverage.length || coverage.some((grant) => grant.active)) return null;
+    const holders = new Map(snapshot.feasts.map((row) => [row.opening_credit_id, row]));
+    let stale: Row | undefined;
+    for (const grant of coverage) {
+      if (grant.kind !== "credit") continue;
+      const holder = holders.get(grant.coverage_id);
+      if (!holder) return { id: String(grant.coverage_id) };
+      if (holder.opened_at === null && !registrationPending(holder, snapshot.now)) stale = holder;
+    }
+    if (stale) return { id: String(stale.opening_credit_id), previous: String(stale.id) };
+    throw new HttpError(403, "err.generic");
+  }
   return {
     read,
     async open(id: string, actor: Address) {
@@ -170,23 +189,35 @@ export function createFeasts(db: Database, clock: () => number, timelock?: Timel
           snapshot.members.filter((member) => member.left_at === null).length < 3
         )
           throw new HttpError(400, "setup.min.people");
-        if (
-          row.shutter_registration_started_at !== null &&
-          now - milliseconds(row.shutter_registration_started_at) < 60000
-        )
-          throw new HttpError(503, "err.storeUnreachable");
-        const prefix = row.shutter_identity_prefix
-          ? dbHex(row.shutter_identity_prefix)
-          : keccak256(concatHex([stringToHex(`critter-crumbs${id}`), bytesToHex(randomBytes(32))]));
+        if (registrationPending(row, now)) throw new HttpError(503, "err.storeUnreachable");
         return {
-          sql: [
-            `update feasts set ` +
-              `shutter_identity_prefix=${bind(Buffer.from(prefix.slice(2), "hex"))}` +
-              `::bytea,shutter_registration_started_at=${bind(timestamp(now))}` +
-              `::timestamptz,shutter_registration_token=${bind(token)}::uuid where ` +
-              `id=${bind(id)}::uuid and exists(select 1 from gate)`,
-          ],
-          result: { prefix, deadline: milliseconds(row.scattering_ends_at) },
+          read: {
+            text: `select coverage_id, kind, starts_at <= $2::timestamptz and $2::timestamptz < ends_at as active
+                   from opening_coverage where burrow_id=$1 order by coverage_id`,
+            values: [burrowId, timestamp(now)],
+          },
+          decide(coverage) {
+            const credit = openingCredit(snapshot, coverage);
+            const prefix = row.shutter_identity_prefix
+              ? dbHex(row.shutter_identity_prefix)
+              : keccak256(
+                  concatHex([stringToHex(`critter-crumbs${id}`), bytesToHex(randomBytes(32))])
+                );
+            const sql: string[] = [];
+            if (credit?.previous && credit.previous !== id)
+              sql.push(
+                `update feasts set opening_credit_id=null,shutter_registration_started_at=null,
+                 shutter_registration_token=null where id=${bind(credit.previous)}::uuid and exists(select 1 from gate)`
+              );
+            sql.push(
+              `update feasts set opening_credit_id=${bind(credit?.id ?? null)}::uuid,
+               shutter_identity_prefix=${bind(Buffer.from(prefix.slice(2), "hex"))}::bytea,
+               shutter_registration_started_at=${bind(timestamp(now))}::timestamptz,
+               shutter_registration_token=${bind(token)}::uuid
+               where id=${bind(id)}::uuid and exists(select 1 from gate)`
+            );
+            return { sql, result: { prefix, deadline: milliseconds(row.scattering_ends_at) } };
+          },
         };
       });
       if (!reservation) return read(id, actor);
@@ -227,7 +258,7 @@ export function createFeasts(db: Database, clock: () => number, timelock?: Timel
         await transactions.write(burrowId, (_, _now, bind) => ({
           sql: [
             `update feasts set ` +
-              `shutter_registration_started_at=null,shutter_registration_token=null where ` +
+              `opening_credit_id=null,shutter_registration_started_at=null,shutter_registration_token=null where ` +
               `id=${bind(id)}::uuid and shutter_registration_token=${bind(token)}::uuid and ` +
               `exists(select 1 from gate)`,
           ],
@@ -247,7 +278,10 @@ export function createFeasts(db: Database, clock: () => number, timelock?: Timel
         return {
           sql: [
             ...(row.kind === "people" ? freezePeopleTargets(snapshot.members, id, bind, now) : []),
-            `update feasts set status='cancelled',cancelled_at=${bind(timestamp(now))}::timestamptz where id=${bind(id)}::uuid and exists(select 1 from gate)`,
+            `update feasts set status='cancelled',cancelled_at=${bind(timestamp(now))}::timestamptz,
+             opening_credit_id=case when opened_at is not null then opening_credit_id end,
+             shutter_registration_started_at=null,shutter_registration_token=null
+             where id=${bind(id)}::uuid and exists(select 1 from gate)`,
           ],
           result: undefined,
         };

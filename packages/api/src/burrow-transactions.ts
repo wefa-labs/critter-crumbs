@@ -4,7 +4,7 @@ import { feastClock, milliseconds } from "./feast-rows.js";
 import { pendingCloses } from "./close-record.js";
 import { pendingFreezes } from "./freeze.js";
 import { profileFromRow, timestamp } from "./store.js";
-import type { Database, Row } from "./database.js";
+import type { Database, Query, Row } from "./database.js";
 import { HttpError } from "./errors.js";
 export interface BurrowSnapshot {
   burrow: Row;
@@ -64,11 +64,13 @@ export function createBurrowTransactions(db: Database, clock: () => number) {
       removals: removals!,
     };
   }
+  type WritePlan<T> = { sql: string[]; result: T };
+  type ReadBeforeWrite<T> = { read: Query; decide: (rows: Row[]) => WritePlan<T> };
   type Choose<T> = (
     snapshot: BurrowSnapshot,
     now: number,
     bind: (value: unknown) => string
-  ) => { sql: string[]; result: T };
+  ) => WritePlan<T> | ReadBeforeWrite<T>;
   async function run<T>(id: string, choose?: Choose<T>): Promise<T | BurrowSnapshot> {
     for (let attempt = 0; attempt < 32; attempt++) {
       const snapshot = { ...(await readSnapshot(id)), now: clock() },
@@ -81,9 +83,24 @@ export function createBurrowTransactions(db: Database, clock: () => number) {
         freezes = pendingFreezes(snapshot, now, bind);
       const effects = freezes.length ? freezes : pendingCloses(snapshot, now, bind);
       if (!effects.length && !choose) return snapshot;
-      const plan = effects.length
+      let plan = effects.length
         ? { sql: effects, result: undefined }
         : choose!(snapshot, now, bind);
+      if ("read" in plan) {
+        // A conditional read can deny a write before the SQL gate. Check its revision first.
+        const [revision, rows] = await db.batch(
+          [
+            {
+              text: "select 1 from burrows where id=$1 and revision=$2",
+              values: values.slice(0, 2),
+            },
+            plan.read,
+          ],
+          { readOnly: true, isolationLevel: "RepeatableRead" }
+        );
+        if (!revision?.length) continue;
+        plan = plan.decide(rows!);
+      }
       const [rows] = await db.batch([
         {
           text: `with gate as (

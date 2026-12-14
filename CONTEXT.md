@@ -52,6 +52,12 @@ _Avoid_: deletion (membership history remains)
 The member who set up a feast. May cancel before scattering and extend gathering once. Not an owner or admin.
 _Avoid_: owner, admin, host, organiser
 
+**Opening credit**:
+A prepaid right for one burrow to open one feast for gathering.
+
+**Plan coverage**:
+A time window in which a plan covers feast openings for a named burrow. One plan can cover several independent burrows.
+
 **Pile**:
 The participant's own remaining crumbs during scattering, shown as a heap that dwindles.
 _Avoid_: balance, budget, wallet

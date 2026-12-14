@@ -220,6 +220,19 @@ function phaseAt(feast: FeastRow, now: number): Phase;   // pure; the only place
 - Transitions are not events. Nothing runs at a deadline; state is derived on read. The two "first request after" side effects — freezing participants and publishing the close record — are idempotent inserts guarded by `where … is null` and a transaction, so concurrent first requests produce one record.
 - Tests inject `now` everywhere; the Koota `Clock` trait and the API handlers share the same discipline (§14).
 
+### 4.1 Opening coverage (post-pilot, Workstream A)
+
+Opening here means the creator moving a draft into gathering. The pilot stays free. The following timing and cancellation rules are provisional engineering assumptions, pending commercial terms.
+
+Only trusted server setup writes `opening_coverage`. No rows for a burrow means free opening. Keep expired and spent rows. Use an `unpaid` row for an arrangement with no current grant. Never remove the last row to end service. Record each prepaid flat-fee credit with a globally unique ID. A subscription can use the same plan ID on a separate row for each covered burrow. Sponsorship conveys no membership, identity or access to another burrow's data.
+
+1. On `POST /feasts/:id/open`, validate the creator and draft first. Before calling Shutter, check coverage at the reservation's server time. Any plan with `starts_at <= now < ends_at` wins. Otherwise a covered burrow needs an available credit or the request returns 403 (`err.generic`). Ignore the request body.
+2. Read coverage and check the snapshot revision together under RepeatableRead. Coverage writes advance that revision. A conflict here or at the reservation write restarts validation with fresh server time. A successful reservation fixes the choice for that attempt, even if a plan expires during registration.
+3. The Shutter token holds the credit. At 60 seconds another attempt can reclaim the hold by replacing or clearing the old token in the same guarded write. A slow registration may finish while it still owns the token. Keep the original identity prefix and registration journal on retry.
+4. Only the write that sets `opened_at` spends the held credit. Failed registration, a missed gathering deadline and cancellation before opening release the hold. An interrupted cleanup leaves it reclaimable. Cancelling during gathering or later ending with too few critters leaves it spent. Open retries, reads, scattering, closing, exports and results never consult coverage.
+
+A future billing integration would verify provider events separately and provision grants idempotently. The server accepts no prices, payment status or time from the creator. Any future percentage fee would need a separate record of actual payouts. Crumbs, tally and EAS remain independent of billing.
+
 ## 5. Identity, connect, and the account abstraction
 
 ```ts
