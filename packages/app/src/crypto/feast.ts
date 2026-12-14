@@ -2,6 +2,7 @@ import { ApiClientError, ballotSchema, schemaUID } from "@critter-crumbs/core";
 import { openFeastResult } from "../app/feast-session.js";
 import type { MemberFeast } from "../app/feast-view.js";
 import type { AppApi } from "../app/session.js";
+import { appChainId } from "../network.js";
 import { feastTimelock, type FeastTimelock } from "./timelock.js";
 /** Opens a finished feast on this device: the key, every counted scatter, then the one reviewed tally. */
 export async function openFeast(
@@ -21,7 +22,7 @@ export async function openFeast(
     feast,
     acceptedUids,
     eas: {
-      chainId: 84532,
+      chainId: appChainId(),
       address: "0x4200000000000000000000000000000000000021",
       ballotSchemaUid: schemaUID(ballotSchema),
     },

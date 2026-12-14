@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import {
   createChiadoTimelock,
   createMockTimelock,
@@ -36,6 +36,33 @@ const shutter =
   (): Timelock =>
     createChiadoTimelock({ sdk });
 const read = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+test.each([
+  ["84532", "https://shutter-api.chiado.staging.shutter.network"],
+  ["8453", "https://shutter-api.shutter.network"],
+] as const)("the browser's key fallback for Base chain %s uses its Shutter network", async (chainId, origin) => {
+  vi.stubEnv("EAS_CHAIN_ID", chainId);
+  const registration = await keypers().register(id, closes);
+  const fetch = vi.fn(async () =>
+    Response.json({ description: "decryption key doesnt exist" }, { status: 404 })
+  );
+  vi.stubGlobal("fetch", fetch);
+  const { timelock } = chooseTimelock({
+    development: false,
+    feast: feastWith(registration),
+    now: () => closes,
+  });
+  await expect(timelock.getKey(registration.identity)).resolves.toBeNull();
+  expect(fetch).toHaveBeenCalledWith(
+    `${origin}/api/time/get_decryption_key?identity=${registration.identity}`,
+    expect.objectContaining({ credentials: "omit", headers: {} })
+  );
+});
 
 test("a production build never encrypts for the rehearsal store: its registration is refused, not obeyed", async () => {
   const lock = chooseTimelock({

@@ -9,6 +9,35 @@ import { mainnetEns } from "./ens.js";
 import { createServerClock } from "./clock.js";
 const clock = createServerClock();
 let handler: ReturnType<typeof nodeHandler> | undefined;
+export function deploymentStorage(env: NodeJS.ProcessEnv) {
+  if (env.SHUTTER_MODE !== "mainnet" && env.EAS_CHAIN_ID !== "8453")
+    return { DATABASE_URL: env.DATABASE_URL, SESSION_SECRET: env.SESSION_SECRET };
+  if (env.SHUTTER_MODE !== "mainnet" || env.EAS_CHAIN_ID !== "8453")
+    throw new Error("Base requires mainnet Shutter.");
+  if (env.VERCEL_ENV !== "production" && env.VERCEL_ENV !== "preview")
+    throw new Error("Unknown mainnet target.");
+  const production = env.VERCEL_ENV === "production";
+  const scope = production ? "PRODUCTION" : "REHEARSAL";
+  const other = production ? "REHEARSAL" : "PRODUCTION";
+  const database = env[`${scope}_DATABASE_URL`];
+  const secret = env[`${scope}_SESSION_SECRET`];
+  if (
+    !secret ||
+    secret.trim().length < 32 ||
+    secret === env.SESSION_SECRET ||
+    env[`${other}_SESSION_SECRET`]
+  )
+    throw new Error("Use an independent session secret for this target.");
+  // Different roles and pooled/direct URLs can still reach the same Neon branch.
+  const endpoint = (url: string) => new URL(url).hostname.replace(/-pooler\./, ".");
+  if (
+    !database ||
+    env[`${other}_DATABASE_URL`] ||
+    (env.DATABASE_URL && endpoint(database) === endpoint(env.DATABASE_URL))
+  )
+    throw new Error("Use an independent Neon endpoint for this target.");
+  return { DATABASE_URL: database, SESSION_SECRET: secret };
+}
 export function deploymentOrigin(env: {
   APP_ORIGIN?: string;
   VERCEL_ENV?: string;
@@ -25,9 +54,8 @@ export default async function runtime(
   try {
     if (!handler) {
       const origin = deploymentOrigin(process.env);
+      const { DATABASE_URL, SESSION_SECRET } = deploymentStorage(process.env);
       const {
-        DATABASE_URL,
-        SESSION_SECRET,
         BASE_RPC_URL,
         SHUTTER_API_BASE,
         MAINNET_RPC_URL,
@@ -47,6 +75,8 @@ export default async function runtime(
       } = process.env;
       if (!DATABASE_URL || !SESSION_SECRET || !origin)
         throw new Error("Missing server configuration");
+      if (SHUTTER_MODE === "mainnet" && (!SHUTTER_API_KEY?.trim() || !process.env.APP_ORIGIN))
+        throw new Error("Missing mainnet configuration");
       const connectOrigins = [BASE_RPC_URL, SHUTTER_API_BASE].filter((value): value is string =>
         Boolean(value)
       );

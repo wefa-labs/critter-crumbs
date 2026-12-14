@@ -12,6 +12,12 @@ import {
 } from "../../scripts/build-policy.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
+const easChainId = process.env.EAS_CHAIN_ID || "84532";
+if (easChainId !== "8453" && easChainId !== "84532")
+  throw new Error("EAS_CHAIN_ID must be Base (8453) or Base Sepolia (84532).");
+if ((easChainId === "8453") !== (process.env.SHUTTER_MODE === "mainnet"))
+  throw new Error("Base (8453) and mainnet Shutter must be configured together.");
+
 const require = createRequire(import.meta.url);
 const shutter = dirname(require.resolve("@shutter-network/shutter-sdk"));
 const assets = [
@@ -53,6 +59,10 @@ const assets = [
 
 export default defineConfig(({ command }) => ({
   root,
+  define: {
+    "import.meta.env.EAS_CHAIN_ID": JSON.stringify(easChainId),
+    "import.meta.env.VERCEL_ENV": JSON.stringify(process.env.VERCEL_ENV ?? "development"),
+  },
   plugins: [
     react(),
     {

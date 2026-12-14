@@ -598,6 +598,10 @@ IDs are stable; `{}` marks interpolation. Plural forms use `Intl.PluralRules`; t
 | `app.name` | Critter Crumbs |
 | `app.environment.label` | Development status (the name of the header chip and of the launcher's beta line) |
 | `app.environment.badge` | Beta · Testnet (the line on the launcher's plate; with `app.environment.help`, what the chip reads to a screen reader) |
+| `app.environment.mainnet` | Beta · Mainnet rehearsal (Base Preview) |
+| `app.environment.live` | Live · Mainnet (Base production, without rehearsal help) |
+| `app.environment.liveChip` | Live (Base production header) |
+| `why.runs.live` | This feast uses Gnosis Chain and Base mainnet. Scattering is free. The burrow handles payments separately. |
 | `app.environment.help` | Still in development. Rehearsal only. |
 | `app.environment.chip` | Beta (the chip beside the burrow line in every header, D32) |
 | `app.tagline` | Everyone gets a handful of crumbs to share. |

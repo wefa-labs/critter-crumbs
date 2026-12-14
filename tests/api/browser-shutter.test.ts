@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from "vitest";
-import { createApiClient, createChiadoTimelock } from "@critter-crumbs/core";
+import { afterEach, expect, test, vi } from "vitest";
+import { createApiClient, createChiadoTimelock, type EasConfig } from "@critter-crumbs/core";
 import type { Feast } from "@critter-crumbs/shared";
 import { apiHarness } from "./support.js";
 import { testEas } from "./scatter-support.js";
@@ -11,6 +11,7 @@ import type { MemberFeast } from "../../packages/app/src/app/feast-view.js";
 
 const disposals: (() => Promise<void>)[] = [];
 afterEach(async () => {
+  vi.unstubAllEnvs();
   for (const dispose of disposals.splice(0)) await dispose();
 });
 
@@ -18,9 +19,9 @@ afterEach(async () => {
  * The store with Shutter's place taken by local keypers holding real keys, and the page's side as a production build
  * chooses it: Shutter's own SDK, loaded the way Node can. Nothing here is the mock.
  */
-async function fixture() {
+async function fixture(chainId: EasConfig["chainId"] = testEas.chainId) {
   const server = await apiHarness({
-    eas: testEas,
+    eas: { ...testEas, chainId },
     timelockFactory: (_db, clock) =>
       createLocalShutterTimelock({ secret: "local-shutter-secret-for-tests-only-32", clock }),
   });
@@ -83,8 +84,11 @@ async function fixture() {
   return { server, group, people, view, client, lock, amounts, scatter, close };
 }
 
-test("a feast scattered and opened through Shutter's own code gives every member the same result, and the latest scatter counts", async () => {
-  const f = await fixture();
+test.each([
+  84532, 8453,
+] as const)("on chain %i a feast gives every member the same result, and the latest scatter counts", async (chainId) => {
+  vi.stubEnv("EAS_CHAIN_ID", String(chainId));
+  const f = await fixture(chainId);
   expect((f.view.registration!.eonKey.length - 2) / 2).toBe(96);
   const first = await f.scatter(0, [100, 0]);
   const changed = await f.scatter(0, [30, 70]);

@@ -1,11 +1,13 @@
 import {
   createChiadoTimelock,
+  createMainnetTimelock,
   createMockTimelock,
   phaseAt,
   type Timelock,
 } from "@critter-crumbs/core";
 import type { Feast, Registration } from "@critter-crumbs/shared";
 import { bytesToHex, hexToBytes } from "viem";
+import { appChainId } from "../network.js";
 
 /** A feast's timelock, and proof that its code works on this device. Nothing is encrypted or opened before `ready`. */
 export interface FeastTimelock {
@@ -35,14 +37,12 @@ const KNOWN = {
  * A production build uses Shutter and nothing else. The mock's key is known to the store, so a page that could be talked
  * into the mock would hand the host every scatter; Shutter's code refuses a mock registration instead. A development
  * build also accepts the local rehearsal store's registration, which is how a whole feast runs offline in seconds.
- *
- * Production is on Shutter's Chiado network until the mainnet key arrives (docs/build/deployment.md).
  */
 export function chooseTimelock({
   development,
   feast,
   now,
-  shutter = createChiadoTimelock,
+  shutter = appChainId() === 8453 ? createMainnetTimelock : createChiadoTimelock,
   patienceMs = 20000,
 }: {
   development: boolean;
