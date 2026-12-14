@@ -23,7 +23,7 @@ export function Launcher({
   sound: ReactNode;
 }) {
   useEffect(() => {
-    document.title = copy["app.name"];
+    document.title = copy["seo.home.title"];
     document.getElementById("content")?.focus();
   }, []);
   return (

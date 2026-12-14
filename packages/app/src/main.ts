@@ -5,7 +5,6 @@ import { App } from "./app/app.js";
 import { copy } from "@critter-crumbs/shared";
 import { readDarkChoice, showDarkChoice } from "./app/theme.js";
 import { gardenSpirits } from "./portraits/version.js";
-document.title = copy["app.name"];
 // A dark or light look someone chose is in place before the first screen is drawn; otherwise the device decides.
 try {
   showDarkChoice(document.documentElement, readDarkChoice(localStorage));

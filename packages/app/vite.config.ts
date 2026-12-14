@@ -10,6 +10,7 @@ import {
   refuseCodeFromStrings,
   refuseGameInShell,
 } from "../../scripts/build-policy.mjs";
+import { publicPages } from "./public-pages.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -55,6 +56,7 @@ export default defineConfig(({ command }) => ({
   root,
   plugins: [
     react(),
+    publicPages(),
     {
       name: "critter-crumbs-assets-and-budgets",
       configureServer(server) {

@@ -37,7 +37,7 @@ test("the launcher is a title screen: the wordmark, the tagline once, one Connec
   await expect(
     page.getByRole("heading", { level: 1, name: "Critter Crumbs", exact: true })
   ).toBeVisible();
-  await expect(page).toHaveTitle("Critter Crumbs");
+  await expect(page).toHaveTitle("Critter Crumbs | Decide how to share a group budget");
   await expect(page.getByText(/handful/)).toHaveCount(1);
   await expect(
     page.getByText("Everyone gets a handful of crumbs to share.", { exact: true })
