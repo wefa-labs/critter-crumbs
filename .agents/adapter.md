@@ -4,11 +4,13 @@ The kit skills (review, debug, plan, ship, research) keep the method; this file 
 
 ## checks
 
+A review, planning question or readiness check is read-only. A commit request stops at a verified local commit. Use these procedures only for authorized stages. Tracker updates, publication, merges and deployments each need their own authority. Keep read-only checks non-mutating.
+
 ### Guide
 `AGENTS.md` § Commands and § Merging and proof; tiers and their proof in `.agents/merge-policy.json`. Follow those when this summary differs.
 
 ### Base
-`origin/main`, the pull request base for every branch. Fetch first: a local `main` may be far behind.
+`origin/main`, the pull request base for every branch. Fetch before publication. Use read-only queries for checks alone and flag a stale base.
 
 ### Command rules
 Bun 1.4.2 and Node 22.22.1 (`.bun-version`, `.node-version`; `bun run check:toolchain` fails on others). Run tests with `bun run test`, never `bun test` (Bun's own runner; the suites are Vitest and `node --test`). Install with `bun install --frozen-lockfile --ignore-scripts`. Cross-package imports resolve to built `dist`, so compile (`node node_modules/typescript/bin/tsc -b`) before a single Vitest project; the selector's commands already do.
@@ -183,13 +185,13 @@ A formatting or codemod pass and a behavior change; a generator output change an
 A change to a PRD §5 rule or the feast lifecycle: it changes the spec too. A new dependency: it needs a decision. A new generator version.
 
 ### Start gate
-`git fetch origin` and cut the branch from `origin/main`.
+For authorized branch creation, run `git fetch origin` and cut the branch from `origin/main`. Otherwise keep the current branch.
 
 ### Tracker mirror
 none
 
 ### Closeout
-Update the owning spec, add a `docs/decisions.md` entry when behavior or a choice changed, and record the proof in the pull request.
+Within the approved scope, update the owning spec and add a `docs/decisions.md` entry when behavior or a choice changed. Keep ignored working notes out of Git. Record proof in an authorized pull request or return it in chat.
 
 ### Lifecycle
 none
