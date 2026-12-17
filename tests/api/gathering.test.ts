@@ -1,4 +1,4 @@
-import { createMockTimelock } from "@critter-crumbs/core";
+import { createMockTimelock, ShutterError } from "@critter-crumbs/core";
 import { afterEach, expect, test } from "vitest";
 import { apiHarness, testAccount } from "./support.js";
 const disposals: (() => Promise<void>)[] = [];
@@ -259,6 +259,38 @@ test("API retries failed registration with the same persisted identity prefix", 
   expect(prefixes).toHaveLength(2);
   expect(prefixes[0]).toBe(prefixes[1]);
 });
+test.each(["cancel", "deadline"])("API stops pending opening after %s", async (reason) => {
+  const mock = createMockTimelock({
+    secret: "mock-secret-for-local-tests-only-32",
+    clock: () => 0,
+  });
+  let interrupt: () => Promise<void>;
+  const { api, createFeast, close, advance } = await apiHarness({
+    timelock: {
+      ...mock,
+      async register() {
+        await interrupt();
+        throw new ShutterError("pending");
+      },
+    },
+  });
+  disposals.push(close);
+  const { path, owner } = await createFeast();
+  interrupt = async () => {
+    if (reason === "deadline") advance(1001);
+    else
+      expect(
+        (await api({ method: "POST", path: path + "/cancel", headers: owner.headers })).status
+      ).toBe(200);
+  };
+  const result = await api({ method: "POST", path: path + "/open", headers: owner.headers });
+  expect(result.status).toBe(400);
+  expect(result.body.error).toBe(
+    reason === "deadline" ? "setup.open.late" : "setup.deadline.order"
+  );
+  expect(result.headers["Retry-After"]).toBeUndefined();
+});
+
 test("API concurrent open requests reserve one registration attempt", async () => {
   const mock = createMockTimelock({
     secret: "mock-secret-for-local-tests-only-32",
@@ -290,7 +322,7 @@ test("API concurrent open requests reserve one registration attempt", async () =
   const first = api(request);
   await started;
   try {
-    expect((await api(request)).status).toBe(503);
+    expect((await api(request)).status).toBe(202);
   } finally {
     unblock();
   }

@@ -21,9 +21,14 @@ test(
     });
     try {
       const { path, owner } = await createFeast();
-      expect(
-        (await api({ method: "POST", path: `${path}/open`, headers: owner.headers })).status
-      ).toBe(503);
+      const request = { method: "POST", path: `${path}/open`, headers: owner.headers };
+      for (const handler of [api, anotherApi()]) {
+        const pending = await handler(request);
+        expect(pending.status).toBe(202);
+        expect(pending.body).toMatchObject({ opening: true, retryAfterSeconds: 20 });
+        expect(pending.headers["Retry-After"]).toBe("20");
+      }
+      expect(fixture.posts).toHaveLength(1);
       const draft = await api({ method: "GET", path, headers: owner.headers });
       expect(draft.body.phase).toBe("draft");
       expect(draft.body.registration).toBeNull();

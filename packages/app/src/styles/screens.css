@@ -28,6 +28,9 @@
   background-position: center 55%;
   filter: var(--cc-scene-filter);
 }
+.scene-paint[data-painting="canopy"] {
+  background-image: url(/scenes/canopy.webp);
+}
 .scene-paint[data-painting="window"] {
   background-image: url(/scenes/window.webp);
 }
