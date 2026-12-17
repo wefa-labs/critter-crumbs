@@ -1,10 +1,10 @@
 # Critter Crumbs documentation
 
-Start with the [README](../README.md): what Critter Crumbs is, why it exists and where it stands. On the beta, [How it works](https://www.crittercrumbs.app/how-it-works) and [Why nobody can peek](https://www.crittercrumbs.app/how-it-works/why) open without an account. [CONTEXT.md](../CONTEXT.md) is the glossary.
+Start with the [README](../README.md): what Critter Crumbs is, why it exists and where it stands. On the production site, [How it works](https://crittercrumbs.app/how-it-works) and [Why nobody can peek](https://crittercrumbs.app/how-it-works/why) open without an account. [CONTEXT.md](../CONTEXT.md) is the glossary.
 
 ## The specifications
 
-Written in September 2026 for the first release, for coding agents with a person reviewing their work, and kept up to date as the app changes. Their rules are current; their dates are not. The September rehearsal and the October 2026 feasts they plan have not happened yet, and production is a testnet beta ([decisions](decisions.md), 10 November 2026).
+The specifications date from September 2026. Use the [deployment guide](build/deployment.md) for current production settings and the separate mainnet rehearsal.
 
 | Document | What it covers |
 |---|---|
@@ -20,7 +20,7 @@ Written in September 2026 for the first release, for coding agents with a person
 
 ## Running it
 
-- [build/deployment.md](build/deployment.md): production on testnet, its configuration and the record of every deployment.
+- [build/deployment.md](build/deployment.md) covers the production domain, protected Preview, deployment checks and historical testnet releases.
 - [build/rehearsal.md](build/rehearsal.md): the run sheet for the solo smoke feast and the rehearsal with the group.
 - [build/local-core.md](build/local-core.md): the local stack, with fixtures, clock controls and simulated key release.
 - [research/](research): notes from primary sources on Shutter, EAS, hosting and dependencies, behind the specifications' choices.

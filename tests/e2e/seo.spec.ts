@@ -1,6 +1,6 @@
 import { expect, test } from "playwright/test";
 
-const site = "https://www.crittercrumbs.app";
+const site = "https://crittercrumbs.app";
 const pages = [
   ["/", "Critter Crumbs", "Split a group budget"],
   ["/how-it-works", "How it works", "Everyone gets the same crumbs"],
@@ -48,6 +48,9 @@ test("the three public pages have readable HTML and their own share metadata", a
   }
   expect(descriptions.size).toBe(pages.length);
   expect(descriptions.has("")).toBe(false);
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  expect((await robots.text()).split("\n")).toContain(`Sitemap: ${site}/sitemap.xml`);
   const image = await request.get("/scenes/social-preview.jpg");
   expect(image.ok()).toBe(true);
   expect(image.headers()["content-type"]).toContain("image/jpeg");

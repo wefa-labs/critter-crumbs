@@ -7,7 +7,7 @@ import { retryOnce } from "../src/app/lazy-screen.js";
 describe("a screen whose code does not arrive", () => {
   const lost = () =>
     new TypeError(
-      "Failed to fetch dynamically imported module: https://www.crittercrumbs.app/assets/feast-CUd-UygC.js"
+      "Failed to fetch dynamically imported module: https://crittercrumbs.app/assets/feast-CUd-UygC.js"
     );
 
   it("is asked for once more when the first request is lost, and then arrives", async () => {
@@ -34,9 +34,7 @@ describe("a screen whose code does not arrive", () => {
     const stylesheet = () => {
       asked++;
       return Promise.reject(
-        new Error(
-          "Unable to preload CSS for https://www.crittercrumbs.app/assets/feast-Dq0TYWJB.css"
-        )
+        new Error("Unable to preload CSS for https://crittercrumbs.app/assets/feast-Dq0TYWJB.css")
       );
     };
     await expect(retryOnce(stylesheet)).rejects.toThrow("Unable to preload CSS");

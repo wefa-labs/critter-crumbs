@@ -10,7 +10,7 @@ Your group is a **burrow**. The people or budget options receiving crumbs are **
   <img src="docs/images/readme-results.jpg" width="250" alt="The results: 7 of 8 scattered, 700 crumbs in all, Moss first with 129 crumbs, 18.4 percent">
 </p>
 
-[Testnet beta](https://www.crittercrumbs.app) · [How it works](https://www.crittercrumbs.app/how-it-works) · [Why nobody can peek](https://www.crittercrumbs.app/how-it-works/why) · [Documentation](docs/README.md) · [Licence and reuse](#licence-and-reuse)
+[Production](https://crittercrumbs.app) · [How it works](https://crittercrumbs.app/how-it-works) · [Why nobody can peek](https://crittercrumbs.app/how-it-works/why) · [Documentation](docs/README.md) · [Licence and reuse](#licence-and-reuse)
 
 ## Why it exists
 
@@ -33,19 +33,19 @@ Everyone gets the same number of crumbs and must allocate all of them. In a peop
 
 ## Try it
 
-- **No account needed.** [How it works](https://www.crittercrumbs.app/how-it-works) is five short screens with ten practice crumbs to give and a worked result. [Why nobody can peek](https://www.crittercrumbs.app/how-it-works/why) sets out what the app promises, and the one limit it does not hide.
+- **No account needed.** [How it works](https://crittercrumbs.app/how-it-works) is five short screens with ten practice crumbs to give and a worked result. [Why nobody can peek](https://crittercrumbs.app/how-it-works/why) sets out what the app promises, and the one limit it does not hide.
 - **To join a feast**, connect an Ethereum account through your browser or, when configured, choose an app in Reown AppKit. Members can also use Reown from the installed app. Signing a scatter costs no gas.
 - **To run it locally**, with simulated key release and eight test accounts, see [Run a local rehearsal](#run-a-local-rehearsal).
 
 ## Current status
 
-Critter Crumbs is a **testnet beta**, live at [www.crittercrumbs.app](https://www.crittercrumbs.app) since 11 October 2026. It runs on test networks: Shutter on Chiado, Gnosis Chain's testnet, and EAS on Base Sepolia. The [deployment record](docs/build/deployment.md#deployment-record) lists every release.
+[crittercrumbs.app](https://crittercrumbs.app) is the production site. It uses Shutter on Gnosis and EAS on Base. The [deployment guide](docs/build/deployment.md) covers the production origin and the separate rehearsal environment.
 
-A solo smoke feast ran on the beta on 29 October 2026, with a [successful registration on Chiado](https://gnosis-chiado.blockscout.com/tx/0xe7cc1334a573592fbbc456ee602c0d2faf42d351b8b273d44c39ab9758536232). Mainnet access has been requested from Shutter ([#17](https://github.com/wefa-labs/critter-crumbs/issues/17), [#18](https://github.com/wefa-labs/critter-crumbs/issues/18)). Next come a rehearsal with the group and the first real feasts: a council of 6–10 people recognising contributions, then splitting a budget. The specifications planned these for September and October 2026.
+Use the protected Preview for rehearsals with synthetic data. Check the network label before connecting. Production shows “Live · Mainnet” and the rehearsal shows “Beta · Mainnet rehearsal”.
 
 The app implements burrows and membership, feast setup, statements, private scatters, local tallying, result fingerprints and CSV export. It currently produces an allocation decision; payments are made separately. Results are viewed within the burrow. Hosted public-result recording and visitor results remain integration work; local rehearsal recording uses a fixture.
 
-Mainnet integration, fund-holding contracts, automated payouts and Chinese localization are planned work. Permanent allocation privacy is a research goal.
+Fund-holding contracts, automated payouts and Chinese localization are planned work. Permanent allocation privacy is a research goal.
 
 The [rehearsal run sheet](docs/build/rehearsal.md) and [phone and accessibility checks](docs/reviews/october-qa/phone-checks.md) describe the remaining validation with people and real devices.
 

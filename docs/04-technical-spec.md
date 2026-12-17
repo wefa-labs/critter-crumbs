@@ -3,7 +3,7 @@
 **Document 4 of 4** · Status: draft for review · 2026-09-02
 Upstream: `01-prd.md` (rules §5, lifecycle §6, privacy §8, edge list, P1–P12), `02-design-system.md` (stage contract §6.3, portraits §5.7, fallback §11, copy IDs §10), `03-game-design.md` (Koota simulation §7, budget §6, sound §5.7). Companion: `AGENTS.md`, `docs/decisions.md`.
 
-> **Status, 10 November 2026.** Kept up to date as the app changes, but its plans are dated: production runs on testnet until Shutter's mainnet access arrives (§13), and the September rehearsal and October feasts it builds toward have not happened yet. The [README](../README.md#current-status) says where things stand.
+> The [README](../README.md#current-status) describes the current release. See §13 for the production origin and rehearsal settings.
 
 **How to read this document.** Written for two coding agents working in parallel, with a human reviewing.
 
@@ -295,7 +295,7 @@ interface Timelock {
 - `mainnet` and `chiado`: the API + SDK above.
 - `mock`: AES-GCM with a per-feast key derived server-side (`HKDF(MOCK_SECRET, feastId)`); `getKey` returns null until `decryptionTimestamp` has passed on the server clock **or** `POST /api/dev/release-key` has been called, so a whole lifecycle runs in seconds. The client path is byte-for-byte the same code; only the `Timelock` implementation differs. The mock is never enabled in production (`DEV_ENDPOINTS_ENABLED` is unset there).
 
-**Which one a page uses.** The page chooses for itself (`packages/app/src/crypto/timelock.ts`), and the server cannot choose for it. A production build uses Shutter and nothing else. A development build also accepts a registration from the local rehearsal store, which it recognises by its 32-byte key where Shutter's eon key is 96 bytes. Encrypting and decrypting need only the registration and the key, so the network matters to the page in one place, the direct key fetch below; it is Chiado while production is on testnet.
+**Which one a page uses.** The page chooses for itself (`packages/app/src/crypto/timelock.ts`), and the server cannot choose for it. A production build uses Shutter and nothing else. A development build also accepts a registration from the local rehearsal store, which it recognises by its 32-byte key where Shutter's eon key is 96 bytes. Encrypting and decrypting need only the registration and the key, so the network matters to the page in one place, the direct key fetch below. Production and the protected mainnet Preview use the mainnet Shutter API.
 
 **Proof before use.** Shutter's code reaches the page as a script and a WebAssembly file fetched on first use. Before the page encrypts a scatter or opens a feast it has that code open one known scatter from the SDK's test data. If the code did not arrive or does not run, a scatter is reported as not saved (`err.saveFailed`) and a feast waits (`err.keyUnreachable`); it never opens with every scatter counted as unreadable.
 
@@ -465,9 +465,9 @@ critter-crumbs/
 | `DATABASE_URL` | Neon dev branch | Mainnet uses `REHEARSAL_DATABASE_URL` in Preview and `PRODUCTION_DATABASE_URL` in production, each with its own migrated Neon endpoint |
 | `SESSION_SECRET`, `MOCK_SECRET` | random | Mainnet uses separate `REHEARSAL_SESSION_SECRET` and `PRODUCTION_SESSION_SECRET` values. No mock secret |
 | `DEV_ENDPOINTS_ENABLED` | `1` | `0` |
-| `APP_ORIGIN` | `http://localhost:5173` | Exact HTTPS Preview origin or `https://www.crittercrumbs.app` in production |
+| `APP_ORIGIN` | `http://localhost:5173` | Exact HTTPS Preview origin or `https://crittercrumbs.app` in production |
 
-**Until mainnet (decision of 2026-10-08).** Production runs on testnet until Shutter's mainnet access arrives (#17, #18): `SHUTTER_MODE=chiado` with no API key, EAS on Base Sepolia, and `APP_ORIGIN` `https://www.crittercrumbs.app`. The right-hand column above is the mainnet target; `docs/build/deployment.md` holds the live values. Until then the rehearsal runs on the testnet production and records no public result (`docs/decisions.md`, 2026-10-10).
+The production site uses the apex domain. Vercel redirects `www.crittercrumbs.app` to `https://crittercrumbs.app`. Match the Reown allowlist and `APP_ORIGIN` to the final origin. Reserve both public hostnames for production. See the [deployment guide](build/deployment.md) for the historical testnet configuration.
 
 **T8** The mainnet rehearsal uses synthetic data on a protected Preview branch with Gnosis Shutter and Base. The [hosted build](build/deployment.md#build-and-check-each-mainnet-target) checks its branch, target, exact origin, storage, authenticated Shutter and both schemas before publication. Only the public chain and target select environment copy. Both the rehearsal and the first live people feast keep results within the burrow. Payment is separate.
 
