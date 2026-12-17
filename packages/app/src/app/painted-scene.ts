@@ -7,7 +7,7 @@ import { gardenSpirits } from "../portraits/version.js";
  * scene; every size is the drawing's width in the design's phone pixels, which the stylesheet scales to the screen.
  * A room-scene instead uses the 1600 × 897 painting's coordinates and pixels (learn-steps.ts).
  */
-export type Painting = "window" | "dusk" | "entrance";
+export type Painting = "window" | "dusk" | "entrance" | "canopy";
 export type Facing = "left" | "right" | null;
 export interface Standing {
   x: number;
@@ -59,7 +59,7 @@ export const LAUNCHER_SCENE: {
   critters: readonly (SceneCritter & Beside)[];
   heap: SceneHeap & Beside;
 } = {
-  painting: "window",
+  painting: "canopy",
   critters: [
     {
       address: MOSS,

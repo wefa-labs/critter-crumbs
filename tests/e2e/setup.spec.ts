@@ -208,3 +208,118 @@ test("a draft whose gathering deadline has passed says it cannot open, and what 
   await expect(page.getByRole("button", { name: "Open the feast", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancel this feast", exact: true })).toBeVisible();
 });
+
+for (const width of [375, 1280]) {
+  test(
+    "Opening a feast waits for confirmation and retries at " + width + "px",
+    async ({ page, request }, testInfo) => {
+      test.setTimeout(60000);
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+      if (width === 375) await page.emulateMedia({ reducedMotion: "reduce" });
+      const seed = await request.post("/api/dev/seed", {
+        data: { kind: "options", phase: "draft" },
+      });
+      const { feasts, burrowId, serverNow } = await seed.json();
+      const draft = feasts[0];
+      await page.clock.install();
+      await page.goto("/");
+      await connectLocal(page, 1);
+      const home = width === 375 ? "fire" : "air";
+      const changed = await page.evaluate(
+        async ({ burrowId, home }) =>
+          (
+            await fetch("/api/burrows/" + burrowId, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ home }),
+            })
+          ).status,
+        { burrowId, home }
+      );
+      expect(changed).toBe(200);
+      await page.goto("/feasts/" + draft.id);
+      const path = "/api/feasts/" + draft.id + "/open";
+      const dialog = page.getByRole("dialog");
+      const confirm = async () => {
+        await page.getByRole("button", { name: "Open the feast", exact: true }).click();
+        await dialog.getByRole("button", { name: "Open the feast", exact: true }).click();
+      };
+      let calls = 0;
+      await page.route(path, async (route) => {
+        calls++;
+        if (calls === 1 || calls === 3) {
+          await route.fulfill({
+            status: 202,
+            json: {
+              opening: true,
+              retryAfterSeconds: 20,
+              serverNow,
+            },
+          });
+        } else if (calls === 2) {
+          await route.fulfill({
+            status: 503,
+            json: { error: "err.storeUnreachable", serverNow },
+          });
+        } else await route.continue();
+      });
+      await confirm();
+      const waiting = dialog.getByRole("status");
+      await expect(waiting).toContainText("We’ll check again");
+      await expect(dialog.getByText(/Can't reach/)).toHaveCount(0);
+      await expect(dialog.getByRole("button", { name: "Open the feast" })).toHaveCount(0);
+      await expect(dialog.locator(".opening-scene")).toHaveCSS(
+        "background-image",
+        new RegExp(home + "-day-desktop")
+      );
+      if (width === 375)
+        expect(
+          await dialog
+            .locator(".opening-scene")
+            .evaluate((el) => el.getAnimations({ subtree: true }).length)
+        ).toBe(0);
+      await expect(dialog.getByText("Back pauses these checks.")).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath("opening-" + width + "-light.png") });
+      if (width === 375) await dialog.getByRole("button", { name: "Back" }).click();
+      else await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await page.clock.fastForward(25000);
+      expect(calls).toBe(1);
+      await confirm();
+      await expect(dialog.getByText(/Can't reach/)).toBeVisible();
+      await page.clock.fastForward(25000);
+      expect(calls).toBe(2);
+      await dialog.getByRole("button", { name: "Open the feast", exact: true }).click();
+      await expect(waiting).toContainText("We’ll check again");
+      await page.clock.fastForward(21000);
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByText("Gathering", { exact: true }).first()).toBeVisible();
+      expect(calls).toBe(4);
+    }
+  );
+}
+
+test("Opening a feast stops checking at the Gathering deadline", async ({ page, request }) => {
+  const seed = await request.post("/api/dev/seed", { data: { kind: "options", phase: "draft" } });
+  const { feasts } = await seed.json();
+  const draft = feasts[0];
+  await page.clock.install();
+  await page.goto("/");
+  await connectLocal(page, 1);
+  await page.goto("/feasts/" + draft.id);
+  let calls = 0;
+  await page.route("/api/feasts/" + draft.id + "/open", async (route) => {
+    calls++;
+    await route.fulfill({
+      status: 202,
+      json: { opening: true, retryAfterSeconds: 20, serverNow: draft.gatheringEndsAt - 5000 },
+    });
+  });
+  await page.getByRole("button", { name: "Open the feast", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Open the feast", exact: true }).click();
+  await expect(dialog.getByRole("status")).toContainText("We’ll check again");
+  await page.clock.fastForward(22000);
+  await expect(dialog.getByRole("status")).toContainText("deadline has passed");
+  expect(calls).toBe(1);
+});

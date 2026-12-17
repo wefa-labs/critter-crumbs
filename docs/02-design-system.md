@@ -527,7 +527,7 @@ At zero, the heap shows three faint crumb outlines (`--cc-crust` at 30 %) and th
 
 | Screen / state | What shows | Copy (§10) |
 |---|---|---|
-| Launcher (the app opened on its own, not connected) | The painted burrow as a title screen: the wordmark, the tagline and the beta line on a plate (D32), four critters dozing around a heap of crumbs, Connect, How it works, and the Music toggle. No header, no Settings. Trouble connecting is said in the sheet, above Connect | `app.name`, `app.tagline`, `app.environment.*`, `action.connect`, `launch.learn` |
+| Launcher (the app opened on its own, not connected) | The glowing tree entrance as a title screen with the doorway centered at both widths. It shows the wordmark, the tagline and the beta line on a plate (D32), four critters dozing around a heap of crumbs, Connect, How it works, and the Music toggle. No header, no Settings. Trouble connecting is said in the sheet, above Connect | `app.name`, `app.tagline`, `app.environment.*`, `action.connect`, `launch.learn` |
 | Arrive by a link, not connected | Header with the burrow line, the beta chip and the feast title; the feast’s critters asleep in a ring on the window plate the game stands its circle on, raised as the game raises it so they stand on the floor (the November UI audit, screen 2), with `arrive.asleep` under them; a sheet with the context, both deadlines, one explainer, the one connect button and, under it, How it works, whose steps return here | `arrive.*`, `launch.learn` |
 | Choosing how to connect | With a Reown project ID, Connect and Connect to join open AppKit directly. Its phone sheet and desktop dialog list browser extensions alongside other apps. AppKit handles phone links and the desktop pairing code. Without a project ID, the local sheet lists the apps the browser offers. After the choice, the sheet asks the member to confirm and switch back. | `connect.*` |
 | Nothing to connect with and no Reown project ID (a phone's own browser, a chat app's, a computer with no app added) | The same sheet: one cloud notice that says so and what to do, open this page in the app you connect with, on the phone or on a computer; Copy link under it, which puts the page's address on the clipboard and says so in the sheet; then Cancel. If the browser refuses the clipboard, the sheet says so and the page's address shows under the notice, where one press selects all of it to copy by hand; Cancel takes both away with the sheet (`docs/decisions.md`, 2026-11-09). How it works stays under Connect on the screen behind. If looking for a way to connect fails, the sheet closes and the screen behind says something went wrong (QA production-build-07) | `connect.empty`, `connect.link.*`, `err.copy`, `err.generic` |
@@ -823,8 +823,16 @@ The page behind Why nobody can peek keeps its own lines in `packages/shared/src/
 | `setup.save` | Save draft |
 | `setup.open` | Open the feast |
 | `setup.open.title` | Open {feastTitle}? |
-| `setup.open.body` | Gathering starts now and closes {gatheringDeadline}. You can extend that once. |
+| `setup.open.body` | Gathering starts once the feast time is confirmed and closes {gatheringDeadline}. You can extend that once. |
 | `setup.open.cta` | Open the feast |
+| `setup.open.preparing` | Setting the table |
+| `setup.open.explain` | We’re making sure every scatter stays private until the feast. This can take a few minutes. |
+| `setup.open.checking` | Checking the feast time… |
+| `setup.open.waiting` | We’ll check again automatically. Gathering starts as soon as we’re ready. |
+| `setup.open.next` | Next check in {n}s |
+| `setup.open.back` | Back pauses these checks. |
+| `setup.open.paused` | This is taking longer than usual. Your draft is safe. Keep checking or come back later. |
+| `setup.open.resume` | Keep checking |
 | `setup.open.late` | This draft's gathering deadline has passed, so it can't open. Cancel it and start a new feast with later times. (In place of Open on a draft past its gathering deadline.) |
 
 **Gathering (F5)**

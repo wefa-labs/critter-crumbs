@@ -23,7 +23,7 @@ Verify registration, encryption, key release and the local tally on the protecte
 1. Open the protected Preview in a desktop browser that has MetaMask or another extension. Connect, give a name and keep a critter.
 2. Create a burrow with only you in it.
 3. Set up an options feast with four options. Close gathering 20 minutes from now and scattering 10 minutes after that. Leave "Who sees the result?" on "Burrow only", as the form first stands.
-4. Open the feast straight away. It may say "Can't reach the burrow right now. Try again in a moment." If so, wait two or three minutes and press Open again: the registration has to reach a finalized block first. Do not let the tries run past the gathering deadline. After it the answer is "Scattering has to close after gathering.", and the draft can only be cancelled and set up again.
+4. Open the feast once. Leave “Setting the table” open while it checks for confirmation. Gathering starts automatically when the registration is final. Back stops future checks and leaves the draft available. After 30 pending responses, choose “Keep checking” to continue. If a connection error appears, retry manually. If the Gathering deadline passes first, start a new draft with later times.
 5. During gathering, write a statement for each option.
 6. When scattering opens:
    1. Read the statements, then give all your crumbs.

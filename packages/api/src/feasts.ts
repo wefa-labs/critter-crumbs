@@ -1,6 +1,6 @@
 import { resultView } from "./results.js";
 import { randomBytes, randomUUID } from "node:crypto";
-import { optionTargetId, phaseAt, type Timelock } from "@critter-crumbs/core";
+import { optionTargetId, phaseAt, ShutterError, type Timelock } from "@critter-crumbs/core";
 import {
   MAX_FEAST_TARGETS,
   hex,
@@ -160,37 +160,45 @@ export function createFeasts(db: Database, clock: () => number, timelock?: Timel
       if (!timelock) throw new HttpError(503, "err.storeUnreachable");
       const burrowId = await location(id),
         token = randomUUID();
-      const reservation = await transactions.write(burrowId, (snapshot, now, bind) => {
-        const row = requireCreator(snapshot, id, actor),
-          phase = phaseAt(feastClock(row), now);
-        if (row.status === "open") return { sql: [], result: null };
-        if (phase !== "draft") throw new HttpError(400, "setup.deadline.order");
-        if (milliseconds(row.gathering_ends_at) <= now) throw new HttpError(400, "setup.open.late");
-        integer(visibleTargets(snapshot, row).length, 1, MAX_FEAST_TARGETS, "err.feastCapacity");
-        if (
-          row.kind === "people" &&
-          snapshot.members.filter((member) => member.left_at === null).length < 3
-        )
-          throw new HttpError(400, "setup.min.people");
-        if (
-          row.shutter_registration_started_at !== null &&
-          now - milliseconds(row.shutter_registration_started_at) < 60000
-        )
-          throw new HttpError(503, "err.storeUnreachable");
-        const prefix = row.shutter_identity_prefix
-          ? dbHex(row.shutter_identity_prefix)
-          : keccak256(concatHex([stringToHex(`critter-crumbs${id}`), bytesToHex(randomBytes(32))]));
-        return {
-          sql: [
-            `update feasts set ` +
-              `shutter_identity_prefix=${bind(Buffer.from(prefix.slice(2), "hex"))}` +
-              `::bytea,shutter_registration_started_at=${bind(timestamp(now))}` +
-              `::timestamptz,shutter_registration_token=${bind(token)}::uuid where ` +
-              `id=${bind(id)}::uuid and exists(select 1 from gate)`,
-          ],
-          result: { prefix, deadline: milliseconds(row.scattering_ends_at) },
-        };
-      });
+      type Reservation = { prefix: Registration["identityPrefix"]; deadline: number };
+      const reservation = await transactions.write<Reservation | "pending" | null>(
+        burrowId,
+        (snapshot, now, bind) => {
+          const row = requireCreator(snapshot, id, actor),
+            phase = phaseAt(feastClock(row), now);
+          if (row.status === "open") return { sql: [], result: null };
+          if (phase !== "draft") throw new HttpError(400, "setup.deadline.order");
+          if (milliseconds(row.gathering_ends_at) <= now)
+            throw new HttpError(400, "setup.open.late");
+          integer(visibleTargets(snapshot, row).length, 1, MAX_FEAST_TARGETS, "err.feastCapacity");
+          if (
+            row.kind === "people" &&
+            snapshot.members.filter((member) => member.left_at === null).length < 3
+          )
+            throw new HttpError(400, "setup.min.people");
+          if (
+            row.shutter_registration_started_at !== null &&
+            now - milliseconds(row.shutter_registration_started_at) < 60000
+          )
+            return { sql: [], result: "pending" as const };
+          const prefix = row.shutter_identity_prefix
+            ? dbHex(row.shutter_identity_prefix)
+            : keccak256(
+                concatHex([stringToHex(`critter-crumbs${id}`), bytesToHex(randomBytes(32))])
+              );
+          return {
+            sql: [
+              `update feasts set ` +
+                `shutter_identity_prefix=${bind(Buffer.from(prefix.slice(2), "hex"))}` +
+                `::bytea,shutter_registration_started_at=${bind(timestamp(now))}` +
+                `::timestamptz,shutter_registration_token=${bind(token)}::uuid where ` +
+                `id=${bind(id)}::uuid and exists(select 1 from gate)`,
+            ],
+            result: { prefix, deadline: milliseconds(row.scattering_ends_at) },
+          };
+        }
+      );
+      if (reservation === "pending") return reservation;
       if (!reservation) return read(id, actor);
       try {
         const registered = await timelock.register(id, reservation.deadline, reservation.prefix);
@@ -226,16 +234,25 @@ export function createFeasts(db: Database, clock: () => number, timelock?: Timel
           };
         });
       } catch (error) {
-        await transactions.write(burrowId, (_, _now, bind) => ({
+        const latest = await transactions.write(burrowId, (snapshot, now, bind) => ({
           sql: [
             `update feasts set ` +
               `shutter_registration_started_at=null,shutter_registration_token=null where ` +
               `id=${bind(id)}::uuid and shutter_registration_token=${bind(token)}::uuid and ` +
               `exists(select 1 from gate)`,
           ],
-          result: undefined,
+          result: { snapshot, now },
         }));
         if (error instanceof HttpError) throw error;
+        if (error instanceof ShutterError && error.reason === "pending") {
+          // A concurrent request may have opened or cancelled the feast while we waited.
+          const row = requireCreator(latest.snapshot, id, actor);
+          if (row.status === "open") return read(id, actor);
+          if (row.status !== "draft") throw new HttpError(400, "setup.deadline.order");
+          if (milliseconds(row.gathering_ends_at) <= latest.now)
+            throw new HttpError(400, "setup.open.late");
+          return "pending" as const;
+        }
         throw new HttpError(503, "err.storeUnreachable");
       }
       return read(id, actor);

@@ -256,8 +256,18 @@ export const copy = {
   "setup.open": "Open the feast",
   "setup.open.title": "Open {feastTitle}?",
   "setup.open.body":
-    "Gathering starts now and closes {gatheringDeadline}. You can extend that once.",
+    "Gathering starts once the feast time is confirmed and closes {gatheringDeadline}. You can extend that once.",
   "setup.open.cta": "Open the feast",
+  "setup.open.preparing": "Setting the table",
+  "setup.open.explain":
+    "We’re making sure every scatter stays private until the feast. This can take a few minutes.",
+  "setup.open.checking": "Checking the feast time…",
+  "setup.open.waiting": "We’ll check again automatically. Gathering starts as soon as we’re ready.",
+  "setup.open.back": "Back pauses these checks.",
+  "setup.open.paused":
+    "This is taking longer than usual. Your draft is safe. Keep checking or come back later.",
+  "setup.open.resume": "Keep checking",
+  "setup.open.next": "Next check in {n}s",
   "setup.open.late":
     "This draft's gathering deadline has passed, so it can't open. Cancel it and start a new feast with later times.",
   "gathering.yours.title": "Your statement",

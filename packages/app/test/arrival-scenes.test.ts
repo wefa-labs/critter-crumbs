@@ -19,7 +19,7 @@ const place = ({ x, y, size }: { x: number; y: number; size: number }) => [x, y,
 
 describe("the launcher", () => {
   it("stands four critters around a heap of ten crumbs on the phone, the outer two asleep", () => {
-    expect(LAUNCHER_SCENE.painting).toBe("window");
+    expect(LAUNCHER_SCENE.painting).toBe("canopy");
     expect(LAUNCHER_SCENE.critters.map(place)).toEqual([
       [17, 90, 124],
       [38, 94, 138],

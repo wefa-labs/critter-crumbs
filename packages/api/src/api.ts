@@ -231,11 +231,18 @@ export function createApi(deps: ApiDependencies): (request: ApiRequest) => Promi
       if (draftMatch && request.method === "POST")
         return reply(201, await feasts.create(parseUuid(draftMatch[1]), address, request.body));
       const feastAction = /^\/api\/feasts\/([^/]+)\/(open|cancel)$/.exec(path);
-      if (feastAction && request.method === "POST")
-        return reply(
-          200,
-          await feasts[feastAction[2] as "open" | "cancel"](parseUuid(feastAction[1]), address)
+      if (feastAction && request.method === "POST") {
+        const result = await feasts[feastAction[2] as "open" | "cancel"](
+          parseUuid(feastAction[1]),
+          address
         );
+        if (result === "pending") {
+          const retryAfterSeconds = 20;
+          headers["Retry-After"] = String(retryAfterSeconds);
+          return reply(202, { opening: true, retryAfterSeconds });
+        }
+        return reply(200, result);
+      }
       const extensionMatch = /^\/api\/feasts\/([^/]+)\/extend$/.exec(path);
       if (extensionMatch && request.method === "POST")
         return reply(

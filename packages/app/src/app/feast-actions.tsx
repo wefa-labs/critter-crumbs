@@ -1,5 +1,7 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useState, type ReactNode } from "react";
 import { copy, formatCopy, type CopyId } from "@critter-crumbs/shared";
+import { homePainting } from "../game/art.js";
+import { CrumbGlyph, CrumbMound } from "../game/mound.js";
 import { SheetNotice } from "../game/sheet-parts.js";
 import {
   burrowPath,
@@ -13,7 +15,7 @@ import { FloorCritter } from "./painted-floor.js";
 import { PlaceScreen } from "./place-screen.js";
 import type { Me } from "./session.js";
 import { absoluteDeadline, localDateTime, localTimeZone, relativeTime } from "./time.js";
-import { Dialog, Field, navigate } from "./ui.js";
+import { Dialog, Field, navigate, PortraitImage } from "./ui.js";
 import "../styles/feast-pages.css";
 
 /** The new close shown as the flow page writes it, "Mon 5 Oct, 18:00 (PDT)", for a field the browser fills in its own way; nothing while it holds no time. */
@@ -43,6 +45,46 @@ export function FeastActions({
     [deadline, setDeadline] = useState(() => localDateTime(feast.gatheringEndsAt + 3600000));
   const [editing, setEditing] = useState(false);
   const formId = useId();
+  const [opening, setOpening] = useState<{ checks: number; retryAt: number } | null>(null);
+  const eligible =
+    feast.createdBy.toLowerCase() === me.address.toLowerCase() && feast.phase === "draft" && !late;
+  const waiting = action === "open" && opening !== null && eligible;
+  const stopped = opening !== null && opening.checks >= 30;
+  function open() {
+    void run(async () => {
+      const checks = opening && !stopped ? opening.checks : 0;
+      setOpening({ checks, retryAt: 0 });
+      try {
+        const response = await api.write(`/api/feasts/${feast.id}/open`, "POST");
+        if (response.opening === true) {
+          const delay = Number(response.retryAfterSeconds);
+          setOpening({
+            checks: checks + 1,
+            retryAt:
+              (api.now() ?? feast.serverNow) +
+              (Number.isFinite(delay) && delay > 0 ? delay : 20) * 1000,
+          });
+          return;
+        }
+      } catch (error) {
+        setOpening(null);
+        throw error;
+      }
+      setOpening(null);
+      setAction(null);
+      refresh();
+    });
+  }
+  const retry = useEffectEvent(() => {
+    if ((api.now() ?? feast.serverNow) < feast.gatheringEndsAt) open();
+  });
+  const retryAt = opening?.retryAt;
+  useEffect(() => {
+    if (!waiting || busy || stopped || !retryAt) return;
+    const timer = window.setTimeout(retry, Math.max(0, retryAt - (api.now() ?? feast.serverNow)));
+    return () => window.clearTimeout(timer);
+  }, [api, busy, feast.serverNow, retryAt, stopped, waiting]);
+
   if (
     feast.createdBy.toLowerCase() !== me.address.toLowerCase() ||
     !["draft", "gathering"].includes(feast.phase)
@@ -55,82 +97,150 @@ export function FeastActions({
         ? formatCopy("gathering.cancel.title", { feastTitle: feast.title })
         : copy["gathering.extend.title"];
   const shown = shownDeadline(deadline);
-  const dialog = action ? (
-    <Dialog
-      title={title}
-      onClose={() => setAction(null)}
-      busy={busy}
-      dismiss={action === "cancel" ? "action.back" : "action.cancel"}
-      actions={
-        <button form={formId} disabled={busy}>
-          {action === "open"
-            ? copy["setup.open.cta"]
-            : action === "cancel"
-              ? copy["gathering.cancel.cta"]
-              : copy["gathering.extend.cta"]}
-        </button>
-      }
-    >
-      <p>
-        {action === "open"
-          ? formatCopy("setup.open.body", {
-              gatheringDeadline: absoluteDeadline(feast.gatheringEndsAt),
-            })
-          : action === "cancel"
-            ? copy["gathering.cancel.body"]
-            : formatCopy("gathering.extend.body", {
-                scatteringDeadline: absoluteDeadline(feast.scatteringEndsAt),
-              })}
-      </p>
-      <form
-        id={formId}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run(async () => {
-            const at = new Date(deadline).getTime();
-            await api.write(
-              `/api/feasts/${feast.id}/${action}`,
-              "POST",
-              action === "extend" ? { gatheringEndsAt: at } : undefined
-            );
-            if (action === "extend")
-              announce(
-                formatCopy("gathering.extended", {
-                  relative: relativeTime(at, api.now() ?? feast.serverNow),
-                })
-              );
-            setAction(null);
-            refresh();
-          });
+  const dialog =
+    action === "open" && (waiting || late) ? (
+      <Dialog
+        title={late ? copy["setup.open"] : copy["setup.open.preparing"]}
+        className="opening-dialog"
+        onClose={() => {
+          setOpening(null);
+          setAction(null);
         }}
+        busy={busy}
+        dismiss="action.back"
+        actions={
+          stopped && !late ? (
+            <button onClick={open} disabled={busy}>
+              {copy["setup.open.resume"]}
+            </button>
+          ) : null
+        }
       >
-        {action === "extend" ? (
+        {late ? (
+          <p role="status">{copy["setup.open.late"]}</p>
+        ) : (
           <>
-            <Field label="setup.field.gathering">
-              <span className="extend-box" data-shown={!editing && shown !== ""}>
-                <input
-                  type="datetime-local"
-                  required
-                  value={deadline}
-                  onInput={(event) => setDeadline(event.currentTarget.value)}
-                  onChange={(event) => setDeadline(event.target.value)}
-                  min={localDateTime(feast.gatheringEndsAt + 60000)}
-                  max={localDateTime(feast.scatteringEndsAt - 60000)}
-                  onPointerDown={() => setEditing(true)}
-                  onKeyDown={() => setEditing(true)}
-                  onBlur={() => setEditing(false)}
-                />
-                <span className="extend-shown" aria-hidden="true">
-                  {shown}
-                </span>
-              </span>
-            </Field>
-            <p>{formatCopy("setup.deadline.help", { tz: localTimeZone() })}</p>
+            <div
+              className="opening-scene"
+              aria-hidden="true"
+              style={{
+                backgroundImage: `url(${feast.home ? homePainting(feast.home, "day").desktop : "/scenes/window.webp"})`,
+              }}
+            >
+              <PortraitImage
+                address={me.address}
+                variant={me.variant}
+                size={96}
+                name=""
+                delighted
+              />
+              <CrumbMound count={10} glyphs={10} ppu={2.6} />
+              <div className="opening-trail">
+                <CrumbGlyph />
+                <CrumbGlyph />
+                <CrumbGlyph />
+              </div>
+            </div>
+            <p>{copy["setup.open.explain"]}</p>
+            <p role="status">
+              <strong>
+                {stopped
+                  ? copy["setup.open.paused"]
+                  : busy
+                    ? copy["setup.open.checking"]
+                    : copy["setup.open.waiting"]}
+              </strong>
+            </p>
+            {!stopped && !busy && retryAt ? (
+              <p aria-hidden="true">
+                <strong className="chip">
+                  {formatCopy("setup.open.next", {
+                    n: Math.max(1, Math.ceil((retryAt - (api.now() ?? feast.serverNow)) / 1000)),
+                  })}
+                </strong>
+              </p>
+            ) : null}
+            {!stopped ? <small>{copy["setup.open.back"]}</small> : null}
           </>
-        ) : null}
-      </form>
-    </Dialog>
-  ) : null;
+        )}
+      </Dialog>
+    ) : action ? (
+      <Dialog
+        title={title}
+        onClose={() => setAction(null)}
+        busy={busy}
+        dismiss={action === "cancel" ? "action.back" : "action.cancel"}
+        actions={
+          <button form={formId} disabled={busy}>
+            {action === "open"
+              ? copy["setup.open.cta"]
+              : action === "cancel"
+                ? copy["gathering.cancel.cta"]
+                : copy["gathering.extend.cta"]}
+          </button>
+        }
+      >
+        <p>
+          {action === "open"
+            ? formatCopy("setup.open.body", {
+                gatheringDeadline: absoluteDeadline(feast.gatheringEndsAt),
+              })
+            : action === "cancel"
+              ? copy["gathering.cancel.body"]
+              : formatCopy("gathering.extend.body", {
+                  scatteringDeadline: absoluteDeadline(feast.scatteringEndsAt),
+                })}
+        </p>
+        <form
+          id={formId}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (action === "open") return open();
+            void run(async () => {
+              const at = new Date(deadline).getTime();
+              await api.write(
+                `/api/feasts/${feast.id}/${action}`,
+                "POST",
+                action === "extend" ? { gatheringEndsAt: at } : undefined
+              );
+              if (action === "extend")
+                announce(
+                  formatCopy("gathering.extended", {
+                    relative: relativeTime(at, api.now() ?? feast.serverNow),
+                  })
+                );
+              setAction(null);
+              refresh();
+            });
+          }}
+        >
+          {action === "extend" ? (
+            <>
+              <Field label="setup.field.gathering">
+                <span className="extend-box" data-shown={!editing && shown !== ""}>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={deadline}
+                    onInput={(event) => setDeadline(event.currentTarget.value)}
+                    onChange={(event) => setDeadline(event.target.value)}
+                    min={localDateTime(feast.gatheringEndsAt + 60000)}
+                    max={localDateTime(feast.scatteringEndsAt - 60000)}
+                    onPointerDown={() => setEditing(true)}
+                    onKeyDown={() => setEditing(true)}
+                    onBlur={() => setEditing(false)}
+                  />
+                  <span className="extend-shown" aria-hidden="true">
+                    {shown}
+                  </span>
+                </span>
+              </Field>
+              <p>{formatCopy("setup.deadline.help", { tz: localTimeZone() })}</p>
+            </>
+          ) : null}
+        </form>
+      </Dialog>
+    ) : null;
   if (feast.phase === "draft")
     return (
       <>
