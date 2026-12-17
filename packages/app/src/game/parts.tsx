@@ -17,12 +17,15 @@ import { ScreenHeader } from "../app/screen-header.js";
 import { ScreenNotices } from "../app/notices.js";
 import { ProfileButton, targetLabel } from "../app/ui.js";
 import { portraitMetrics } from "../portraits/metrics.js";
-import type { PublicFeast, GameScreenState } from "../app/feast-view.js";
+import { sculpted } from "../portraits/version.js";
+import { isResultState, type PublicFeast, type GameScreenState } from "../app/feast-view.js";
 import { circleBackRow, HEADER_HEIGHT, hitRect, layoutGame, shortName } from "./layout.js";
 import { rectStyle } from "./styles.js";
 import { composeGame, deviceFor } from "./composition.js";
 import { defaultScene } from "./art.js";
 import { presentSleep } from "./motion.js";
+import { ElementalHome } from "./elemental-home.js";
+import { nightfall } from "./nightfall.js";
 import { SceneBackdrop } from "./scenes.js";
 import { CrumbMound, ThoughtBubble } from "./mound.js";
 import { Dock } from "./dock.js";
@@ -88,6 +91,7 @@ export function GameFrame({
           {when}
         </span>
       </ScreenHeader>
+      <ScreenNotices game className="game-notices" />
       <div className="game-content">{children}</div>
     </div>
   );
@@ -239,6 +243,7 @@ export function GameScene({
   onClose,
   announce,
   editable = true,
+  now = feast.serverNow,
   sceneId = defaultScene,
   counts,
   remaining,
@@ -256,6 +261,7 @@ export function GameScene({
   onClose?: () => void;
   announce: (text: string) => void;
   editable?: boolean;
+  now?: number;
   sceneId?: string;
   counts?: readonly number[];
   remaining?: number;
@@ -315,6 +321,8 @@ export function GameScene({
     away: fedAny && entity.get(Received)!.crumbs <= 0,
   }));
   const layout = layoutGame({
+    wideStages: sculpted,
+    elemental: !!feast.home,
     viewport,
     critters,
     focus,
@@ -459,15 +467,26 @@ export function GameScene({
           swipe.current = null;
         }}
       >
-        <SceneBackdrop
-          id={treatment.scene === "dusk" ? "dusk" : sceneId}
-          desktop={desktop}
-          size={layout.scene}
-          backRow={circleBackRow(viewport, critters.length)}
-        />
-        <div className="scene-dusk-light" aria-hidden="true" />
-        <div className="scene-feast-light" aria-hidden="true" />
-        <ScreenNotices game className="game-notices" />
+        {feast.home ? (
+          <ElementalHome
+            home={feast.home}
+            night={treatment.scene === "dusk" ? 1 : nightfall(feast, now)}
+            feast={treatment.light === "feast" || isResultState(state)}
+            playing={state === "feast"}
+            bottom={Math.max(0, layout.dock.height - 24)}
+          />
+        ) : (
+          <>
+            <SceneBackdrop
+              id={treatment.scene === "dusk" ? "dusk" : sceneId}
+              desktop={desktop}
+              size={layout.scene}
+              backRow={circleBackRow(viewport, critters.length)}
+            />
+            <div className="scene-dusk-light" aria-hidden="true" />
+            <div className="scene-feast-light" aria-hidden="true" />
+          </>
+        )}
         {layout.slots.map((slot) => (
           <div
             key={slot.index}

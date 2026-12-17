@@ -301,6 +301,7 @@ export function Scatter({
     focusAccepted = useRef(false);
   const [focus, setFocus] = useState(() => startingFocus(feast, me, initialReading)),
     [reading, setReading] = useState(initialReading),
+    [showModels, setShowModels] = useState(!initialReading),
     desktop = useDesktop(),
     [failure, setFailure] = useState<ScatterFailure | undefined>(),
     failing = useRef(false),
@@ -361,6 +362,7 @@ export function Scatter({
       if (amounts.some((amount, index) => amount !== previous[index])) {
         previous = amounts;
         session.edit(amounts);
+        setShowModels(true);
         if (failing.current) {
           failing.current = false;
           setFailure(undefined);
@@ -406,6 +408,10 @@ export function Scatter({
   }, [newer, state.remote?.uid]);
   /* desktop keeps the statement open in its panel, so only the phone's open bubble is a reading state */
   const statementOpen = reading && !desktop;
+  const finishReading = () => {
+    setReading(false);
+    setShowModels(true);
+  };
   const remaining = feast.crumbsPerCritter - state.amounts.reduce((sum, n) => sum + n, 0);
   /* the deadline passing with the screen open stops it as a refused save would (flow 41) */
   const shownFailure = closed ? scatterFailure.closed : failure;
@@ -493,8 +499,11 @@ export function Scatter({
   return (
     <WorldProvider world={runtime.world}>
       <section ref={surface} className="scatter-surface">
-        <Renderer runtime={runtime} settings={settings} surface={surface} announce={announce} />
+        {showModels && (
+          <Renderer runtime={runtime} settings={settings} surface={surface} announce={announce} />
+        )}
         <GameScene
+          now={now}
           runtime={runtime}
           feast={feast}
           focus={focus}
@@ -506,7 +515,7 @@ export function Scatter({
             setReading(true);
             audio.play("statement.open");
           }}
-          onClose={() => setReading(false)}
+          onClose={finishReading}
           announce={announce}
           heapHost={heap}
           surfaces={{
@@ -522,7 +531,7 @@ export function Scatter({
               />
             ),
             middle,
-            statement: statementSurfaces({ feast, runtime, focus, close: () => setReading(false) }),
+            statement: statementSurfaces({ feast, runtime, focus, close: finishReading }),
             toast: message ? (
               <Toast>{copy[message]}</Toast>
             ) : newer ? (

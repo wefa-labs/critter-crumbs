@@ -137,6 +137,7 @@ export function feastFrame(feast: PublicFeast | MemberFeast, viewer: Viewer | un
   return {
     title: feast.title,
     burrow: feast.burrowName,
+    home: feast.home,
     ...(isMemberFeast(feast) ? { href: burrowPath(feast) } : {}),
     ...(viewer ? { viewer } : {}),
   };

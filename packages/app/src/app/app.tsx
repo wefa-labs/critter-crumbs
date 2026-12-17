@@ -334,7 +334,7 @@ export function App() {
   const setupRoute = /^\/burrows\/([^/]+)\/feasts\/new$/.exec(screen);
   const feastRoute = /^\/feasts\/([^/]+)(?:\/.*)?$/.exec(screen);
   const me = state.me,
-    burrow = /^\/burrows\/([^/]+)$/.exec(screen),
+    burrow = /^\/burrows\/([^/]+)(\/settings)?$/.exec(screen),
     critters = /^\/burrows\/([^/]+)\/critters$/.exec(screen);
   if (me && meetingFor !== me.address && (!me.critterLocked || (!me.ensName && !me.displayName)))
     setMeetingFor(me.address);
@@ -451,6 +451,7 @@ export function App() {
         <BurrowRoute
           key={screen}
           id={burrow[1]!}
+          settings={!!burrow[2]}
           api={api}
           me={me}
           run={run}

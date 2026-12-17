@@ -4,7 +4,7 @@ import { generate, generate2 } from "@critter-crumbs/core";
 test("portraits use SVG elements, a stable feet anchor, safe names and explicit accessibility", async ({
   page,
 }) => {
-  await page.goto("/__preview/portraits");
+  await page.goto("/__preview/portraits?critters=1");
   await expect(page.getByRole("heading", { name: "Portrait workshop" })).toBeVisible();
   const result = await page.evaluate(
     async (params) => {
@@ -62,7 +62,7 @@ test("stored Still critters applies before first render; wake and growth remain 
   page.on("pageerror", (error) => errors.push(error.message));
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
-  await page.goto("/__preview/portraits");
+  await page.goto("/__preview/portraits?critters=1");
   await expect(page.locator(".critter-grid .portrait")).toHaveCount(24);
   const first = page.locator(".portrait").first();
   await page.getByRole("button", { name: "Let the critters rest" }).click();
@@ -84,7 +84,7 @@ test("desktop portraits draw all generated variants and use the system typeface"
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/__preview/portraits");
+  await page.goto("/__preview/portraits?critters=1");
   await expect(page.locator(".critter-grid .portrait")).toHaveCount(24);
   for (const size of [40, 64, 96]) {
     const sample = page.locator(`svg[data-size="${size}"]`);
@@ -107,7 +107,7 @@ test("desktop portraits draw all generated variants and use the system typeface"
 test("Garden Spirits keep each wing on its own side, fold it at the root asleep and hold small sizes", async ({
   page,
 }) => {
-  await page.goto("/__preview/portraits");
+  await page.goto("/__preview/portraits?critters=1");
   await expect(page.getByRole("heading", { name: "Portrait workshop" })).toBeVisible();
   // The moth, phoenix and lemur review fixtures (docs/explorations/garden-refinement/fixtures.json).
   const winged = [

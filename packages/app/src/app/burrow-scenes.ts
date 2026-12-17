@@ -30,7 +30,7 @@ export const ASLEEP_SCENE: YourPlace & { z: Standing } = {
 export const NEW_BURROW_SCENE: YourPlace = {
   painting: "entrance",
   critter: { x: 40, y: 92, size: 110, face: "right" },
-  sheetHeight: 330,
+  sheetHeight: 464,
 };
 /** A burrow just made, with only you in it: you at its entrance, over the add field. */
 export const FRESH_BURROW_SCENE: YourPlace = {

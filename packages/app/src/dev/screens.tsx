@@ -2,7 +2,7 @@ import "../styles/gallery.css";
 import { AudioProvider } from "../audio/context.js";
 import { createAudio } from "../audio/index.js";
 import { useScenes } from "../game/scenes.js";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { WorldProvider, useTrait } from "koota/react";
 import { copy, devCopy, FEAST, type DevCopyId } from "@critter-crumbs/shared";
 import { Count, Feast, Pile, type GameSettings } from "../world/index.js";
@@ -26,7 +26,10 @@ import {
   type MemberFeast,
 } from "../app/feast-view.js";
 import type { OpenedFeast } from "../app/feast-session.js";
-import members from "./game-members.js";
+import { sculpted } from "../portraits/version.js";
+import { Renderer } from "../app/renderer.js";
+import { NoticeProvider } from "../app/notices.js";
+import { browserSettings } from "../sim/settings.js";
 import {
   fixtureAllocation,
   fixtureFeast,
@@ -38,7 +41,6 @@ import {
   scatteringStates,
   screenStates,
   stillFrame,
-  VIEWER,
 } from "./game-fixtures.js";
 import { defaultScene } from "../game/art.js";
 
@@ -47,15 +49,18 @@ import { defaultScene } from "../game/art.js";
  * and the results are the live ones; the scattering moments and the feast's still frame are built from the same dock,
  * sheet, statement and dialog pieces over a fixture world. The allocation is the review pages' own (game-fixtures.ts).
  */
-const settings: GameSettings = {
-  effects: false,
-  music: false,
-  still: true,
-  simple: true,
-  reducedMotion: true,
-};
+const animated = sculpted && new URLSearchParams(location.search).get("critters") === "spirits";
+const settings: GameSettings = animated
+  ? { ...browserSettings(window).settings, effects: false, music: false }
+  : {
+      effects: false,
+      music: false,
+      still: true,
+      simple: true,
+      reducedMotion: true,
+    };
 const quiet = () => {};
-const viewer = members[VIEWER]!;
+const family = sculpted && new URLSearchParams(location.search).get("cast") === "family";
 
 export function FixtureScreen({
   state,
@@ -66,12 +71,14 @@ export function FixtureScreen({
   count: number;
   scene: string;
 }) {
-  const [feast] = useState(() => fixtureFeast(count, state)),
-    [opened] = useState(() => fixtureOpened(feast, state));
+  const [confirmed, setConfirmed] = useState<number[]>();
+  const moment = confirmed ? gameStates.feast : state;
+  const feast = useMemo(() => fixtureFeast(count, moment, family), [count, moment]);
+  const opened = useMemo(() => fixtureOpened(feast, moment, confirmed), [feast, moment, confirmed]);
   const frame = (children: ReactNode, when?: string) => (
     <GameFrame
       feast={feast}
-      viewer={{ address: viewer.address, variant: 0 }}
+      viewer={{ address: feast.createdBy, variant: 0 }}
       onProfile={quiet}
       {...(when ? { when } : {})}
     >
@@ -89,7 +96,7 @@ export function FixtureScreen({
     return frame(
       <Reveal
         feast={feast}
-        viewer={viewer.address}
+        viewer={feast.createdBy}
         settings={settings}
         announce={quiet}
         read={quiet}
@@ -106,10 +113,27 @@ export function FixtureScreen({
         retry={quiet}
       />
     );
+  if (moment === "feast" && animated)
+    return frame(
+      <FeastResults
+        feast={feast}
+        opened={opened}
+        settings={settings}
+        announce={quiet}
+        viewer={feast.createdBy}
+        initialPlaying
+      />
+    );
   if (state === "feast") return frame(<FeastStill feast={feast} opened={opened} scene={scene} />);
   if (scatteringStates.includes(state))
     return frame(
-      <ScatterFixture state={state} count={count} scene={scene} feast={feast} />,
+      <ScatterFixture
+        confirm={setConfirmed}
+        state={state}
+        count={count}
+        scene={scene}
+        feast={feast}
+      />,
       closes
     );
   const record =
@@ -118,7 +142,7 @@ export function FixtureScreen({
         feast={feast}
         result={opened.result}
         api={{} as AppApi}
-        me={{ address: viewer.address } as Me}
+        me={{ address: feast.createdBy } as Me}
         account={() => null}
         run={async () => {}}
         busy={false}
@@ -132,7 +156,7 @@ export function FixtureScreen({
       opened={opened}
       settings={settings}
       announce={quiet}
-      viewer={viewer.address}
+      viewer={feast.createdBy}
       initialPlaying={false}
       initialView={
         state === "feasted"
@@ -148,11 +172,13 @@ export function FixtureScreen({
 
 /** The scattering moments over a fixture world: the reference allocation, Moss in focus, the dock's middle per state. */
 function ScatterFixture({
+  confirm,
   state,
   count,
   scene,
   feast,
 }: {
+  confirm: (amounts: number[]) => void;
   state: GameScreenState;
   count: number;
   scene: string;
@@ -161,7 +187,7 @@ function ScatterFixture({
   const [runtime] = useState(() => {
     const game = createStageRuntime({
       issued: 100,
-      viewer: viewer.address,
+      viewer: feast.createdBy,
       settings,
       critters: feast.targets.map((t) => ({
         id: t.id,
@@ -186,21 +212,30 @@ function ScatterFixture({
   }, [runtime]);
   return (
     <WorldProvider world={runtime.world}>
-      <ScatterMoment state={state} scene={scene} feast={feast} runtime={runtime} />
+      <ScatterMoment
+        confirm={confirm}
+        state={state}
+        scene={scene}
+        feast={feast}
+        runtime={runtime}
+      />
     </WorldProvider>
   );
 }
 function ScatterMoment({
+  confirm,
   state,
   scene,
   feast,
   runtime,
 }: {
+  confirm: (amounts: number[]) => void;
   state: GameScreenState;
   scene: string;
   feast: MemberFeast;
   runtime: StageRuntime;
 }) {
+  const surface = useRef<HTMLElement>(null);
   const [mode, setMode] = useState(state),
     [focus, setFocus] = useState(0),
     [reading, setReading] = useState(state === "reading"),
@@ -227,7 +262,10 @@ function ScatterMoment({
   );
   return (
     <>
-      <section className="game-flow">
+      <section className="game-flow" ref={surface}>
+        {animated ? (
+          <Renderer settings={settings} runtime={runtime} announce={quiet} surface={surface} />
+        ) : null}
         <GameScene
           runtime={runtime}
           feast={feast}
@@ -265,7 +303,11 @@ function ScatterMoment({
                   )}
                   busy={false}
                   cancel={() => setMode(gameStates.done)}
-                  confirm={() => setMode(gameStates.scattered)}
+                  confirm={() =>
+                    animated
+                      ? confirm(runtime.critters.map((c) => c.get(Count)!.given))
+                      : setMode(gameStates.scattered)
+                  }
                 />
               ) : null,
           }}
@@ -288,7 +330,7 @@ function FeastStill({
   const [runtime] = useState(() => {
     const game = createStageRuntime({
       issued: 100,
-      viewer: viewer.address,
+      viewer: feast.createdBy,
       asleep: true,
       settings: { ...settings, still: false, reducedMotion: false },
       critters: feast.targets.map((t) => ({
@@ -337,7 +379,9 @@ export function ScreenGallery() {
   useEffect(() => () => audio.destroy(), [audio]);
   return (
     <AudioProvider value={audio}>
-      <GalleryBody />
+      <NoticeProvider notices={[]}>
+        <GalleryBody />
+      </NoticeProvider>
     </AudioProvider>
   );
 }
@@ -357,7 +401,7 @@ function GalleryBody() {
         <FixtureScreen key={state + count + scene} state={state} count={count} scene={scene} />
       </div>
     );
-  const source = galleryUrl(state, count, scene);
+  const source = galleryUrl(state, count, scene, sculpted, family);
   return (
     <>
       <div className="gallery-toolbar">

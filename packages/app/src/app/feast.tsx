@@ -167,6 +167,7 @@ export function FeastRoute({
     isMemberFeast(feast) && me ? (
       <Suspense fallback={<p>{copy["app.loading"]}</p>}>
         <Reveal
+          now={now}
           feast={feast}
           viewer={me.address}
           settings={settings}

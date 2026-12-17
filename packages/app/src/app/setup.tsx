@@ -149,6 +149,7 @@ function SetupForm({
       back={() => navigate(`/burrows/${burrow.id}`)}
       viewer={{ address: me.address, variant: me.variant, open: onProfile }}
       painting={SETUP_SCENE.painting}
+      home={burrow.home}
       sheetHeight={SETUP_SCENE.sheetHeight}
       className="start-feast"
       floor={<SetupFloor members={burrow.members} you={me.address} />}

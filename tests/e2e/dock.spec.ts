@@ -22,7 +22,10 @@ async function openScatter(page: Page) {
 }
 
 test("on desktop the circle glides from one critter to the next", async ({ page }) => {
+  // Sample the turn on controlled animation frames, independent of software GL frame rate.
+  await page.clock.install({ time: new Date("2026-10-01T00:00:00Z") });
   await openScatter(page);
+  await page.clock.pauseAt(new Date("2026-10-01T00:01:00Z"));
   await page.evaluate(() => {
     const spot = document.querySelector<HTMLElement>('.circle-spot[data-spot="0"]')!,
       lefts = new Set<string>();
@@ -33,8 +36,8 @@ test("on desktop the circle glides from one critter to the next", async ({ page 
     requestAnimationFrame(sample);
     Object.assign(window, { lefts });
   });
-  await page.locator(".dock-turn").last().click();
-  await page.waitForTimeout(700);
+  await page.locator(".dock-turn").last().press("Enter");
+  await page.clock.runFor(700);
   const lefts = await page.evaluate(() => [...(window as unknown as { lefts: Set<string> }).lefts]);
   // where it stood, where it stops, and the places it passed through on the way
   expect(lefts.length).toBeGreaterThan(3);

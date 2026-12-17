@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { formatCopy } from "@critter-crumbs/shared";
+import { ElementalHome } from "../game/elemental-home.js";
+import { formatCopy, type BurrowHome } from "@critter-crumbs/shared";
 import { sceneCircle } from "./invite-circle.js";
 import { ScreenNotices } from "./notices.js";
 import { FloorCritter, PaintedFloor } from "./painted-floor.js";
@@ -34,6 +35,9 @@ export function PlaceScreen({
   back,
   viewer,
   painting,
+  home,
+  night = 0,
+  previewFeast = false,
   floor,
   sheetHeight,
   actions,
@@ -48,6 +52,9 @@ export function PlaceScreen({
   back?: () => void;
   viewer?: { address: string; variant: number; open: () => void };
   painting: Painting;
+  home?: BurrowHome | null | undefined;
+  night?: number;
+  previewFeast?: boolean;
   floor: ReactNode;
   sheetHeight: number;
   actions?: ReactNode;
@@ -102,7 +109,21 @@ export function PlaceScreen({
         }
       />
       <div className="sheet-screen" style={sheetScreenStyle(sheetHeight)}>
-        <PaintedFloor painting={painting} className="screen-floor">
+        <PaintedFloor
+          {...(home
+            ? {
+                backdrop: (
+                  <ElementalHome
+                    home={home}
+                    night={night}
+                    feast={previewFeast}
+                    playing={previewFeast}
+                  />
+                ),
+              }
+            : { painting })}
+          className="screen-floor"
+        >
           {floor}
         </PaintedFloor>
         <div className="screen-sheet place-sheet">

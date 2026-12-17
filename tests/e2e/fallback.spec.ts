@@ -2,14 +2,13 @@ import { test, expect } from "playwright/test";
 import { connectLocal } from "./session.js";
 
 /* Design System §11: when 3D gives up, a notice says so and "every control keeps working". The notice once sat in the
-   game's own row, where it took a column of the screen and pushed + and the next arrow off a phone. Every build
-   draws Garden Spirits by default, which have no 3D, so the page is opened with version 1 (?critters=1), and
-   the 3D module is refused, which is one of the ways in. */
+   game's own row, where it took a column of the screen and pushed + and the next arrow off a phone.
+   Exercise the original version 1 path by refusing the 3D module. */
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
 ])
-  test(`when 3D gives up, its notice moves nothing on the scatter screen at ${viewport.width}`, async ({
+  test(`when 3D gives up, the notice keeps all scatter controls reachable at ${viewport.width}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -55,6 +54,9 @@ for (const viewport of [
         ),
       };
     });
+    const notice = await page.locator(".game-notices").boundingBox();
+    const floor = await page.locator(".game-scene").boundingBox();
+    expect(notice!.y + notice!.height).toBeLessThanOrEqual(floor!.y);
     expect(layout.game).toEqual({ left: 0, width: layout.window });
     expect(layout).toMatchObject({
       give: "within reach",
@@ -62,5 +64,11 @@ for (const viewport of [
       previous: "within reach",
       next: "within reach",
       retry: "within reach",
+    });
+    await page.context().setOffline(true);
+    await expect(page.locator(".offline-band")).toBeVisible();
+    await page.getByRole("button", { name: "Try 3D again", exact: true }).click({
+      trial: true,
+      timeout: 5000,
     });
   });

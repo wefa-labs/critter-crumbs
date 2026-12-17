@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { copy, formatCopy } from "@critter-crumbs/shared";
+import { nightfall } from "../game/nightfall.js";
 import { SheetNotice } from "../game/sheet-parts.js";
 import type { RunAction } from "./burrows.js";
 import { CopyAddress } from "./copy-address.js";
@@ -125,6 +126,7 @@ export function JoinedTooLate({
     <PlaceScreen
       {...feastFrame(feast, viewer)}
       painting={LATE_SCENE.painting}
+      night={nightfall(feast, feast.serverNow)}
       sheetHeight={LATE_SCENE.sheetHeight}
       className="feast-page feast-late"
       floor={
@@ -220,6 +222,8 @@ export function NotInBurrow({
   return (
     <PlaceScreen
       title={feast.burrowName}
+      home={feast.home}
+      night={nightfall(feast, feast.serverNow)}
       viewer={viewer}
       painting={NOWHERE_SCENE.painting}
       sheetHeight={NOWHERE_SCENE.sheetHeight}

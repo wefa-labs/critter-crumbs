@@ -1,0 +1,134 @@
+.elemental-home,
+.elemental-home picture,
+.elemental-home img {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.elemental-home {
+  background: var(--cc-floor-base);
+  container-type: size;
+}
+.elemental-home img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+}
+
+@container (aspect-ratio > 1.65) {
+  .elemental-home img {
+    object-position: center 22%;
+  }
+}
+.home-night {
+  transition: opacity 1s linear;
+}
+[data-game-state="feast"] .home-night {
+  transition: none;
+}
+[data-game-state="feast"] .home-feast {
+  opacity: clamp(0, calc((1 - var(--scene-dusk, 1)) * 2.5), 1);
+}
+.home-motes {
+  position: absolute;
+  inset: 0 0 61%;
+  overflow: hidden;
+  opacity: clamp(0, calc(var(--scene-feast, 0) * 3), 1);
+}
+@container (aspect-ratio < 0.86) {
+  .home-motes {
+    bottom: 76%;
+  }
+}
+.home-motes i {
+  position: absolute;
+  top: 80%;
+  width: clamp(5px, 1.1cqw, 13px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #fff6b1;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+  animation: home-rise linear infinite both;
+}
+[data-home="water"] .home-motes i {
+  background: radial-gradient(circle at 27% 27%, #fff 0 9%, transparent 18%);
+  border: 1px solid #c3fcff;
+  color: #7eeef0;
+}
+[data-home="earth"] .home-motes i {
+  color: #ffdd8e;
+  border-radius: 80% 10%;
+  animation-name: home-fall;
+}
+[data-home="fire"] .home-motes i {
+  color: #ff9d3c;
+  width: clamp(3px, 0.5cqw, 6px);
+  aspect-ratio: 0.43;
+  border-radius: 100% 0 100% 50%;
+}
+[data-home="air"] .home-motes i {
+  color: #ffefd4;
+  border-radius: 100% 0;
+  aspect-ratio: 2.5;
+  top: 33%;
+  animation-name: home-breeze;
+}
+@keyframes home-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 3cqh) scale(0.4);
+  }
+  32% {
+    opacity: 0.94;
+    transform: translate(2cqw, -6cqh);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-2cqw, -28cqh) scale(0.65);
+  }
+}
+@keyframes home-fall {
+  0% {
+    opacity: 0;
+    transform: translate(-5cqw, -28cqh) rotate(-60deg);
+  }
+  40% {
+    opacity: 0.85;
+    transform: translate(2cqw, -14cqh) rotate(65deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-2cqw, 4cqh) rotate(200deg);
+  }
+}
+@keyframes home-breeze {
+  0% {
+    opacity: 0;
+    transform: translate(-20cqw, 8cqh) rotate(28deg);
+  }
+  40% {
+    opacity: 0.9;
+    transform: translate(0, -3cqh) rotate(-10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(25cqw, 4cqh) rotate(45deg);
+  }
+}
+html[data-still="true"] .home-night {
+  transition: none;
+}
+html[data-still="true"] .home-motes {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-night {
+    transition: none;
+  }
+  .home-motes {
+    display: none;
+  }
+}

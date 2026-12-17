@@ -3,6 +3,8 @@ import { copy, formatCopy } from "@critter-crumbs/shared";
 import { deviceFor } from "../game/composition.js";
 import { circleBackRow, HEADER_HEIGHT } from "../game/layout.js";
 import { GameFrame } from "../game/parts.js";
+import { ElementalHome } from "../game/elemental-home.js";
+import { nightfall } from "../game/nightfall.js";
 import { SceneBackdrop } from "../game/scenes.js";
 import { deadlineLine } from "./deadlines.js";
 import { portraitVariant, type PublicFeast } from "./feast-view.js";
@@ -88,7 +90,9 @@ export function Invite({
   const screen = useRef<HTMLDivElement>(null),
     floor = useRef<HTMLDivElement>(null),
     room = useRoom(screen, floor);
-  const plate = (
+  const plate = feast.home ? (
+    <ElementalHome home={feast.home} night={nightfall(feast, now)} />
+  ) : (
     <div className="invite-plate" style={room ? { height: room.scene.height } : undefined}>
       {room ? (
         <SceneBackdrop

@@ -1,4 +1,5 @@
 import type {
+  BurrowHome,
   Feast,
   FeastClock,
   FeastKind,
@@ -11,6 +12,7 @@ import type {
 import type { MusicTrack } from "../audio/index.js";
 import { screenMusic } from "./screen-music.js";
 export interface PublicFeast extends FeastClock, Partial<ResultView> {
+  home?: BurrowHome | null;
   id: string;
   burrowName: string;
   title: string;
@@ -23,6 +25,7 @@ export interface PublicFeast extends FeastClock, Partial<ResultView> {
   serverNow: number;
 }
 export interface MemberFeast extends Feast, ResultView {
+  home?: BurrowHome | null;
   burrowName: string;
   portraits: PublicFeast["portraits"];
   phase: Phase;

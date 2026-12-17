@@ -212,10 +212,16 @@ test("all first-step actions stay in place on short phones and desktops in every
       ).toBeFocused();
       const done = await page.getByRole("button", { name: "Got it", exact: true }).boundingBox();
       expect(done!.y + done!.height).toBeLessThanOrEqual(viewport.height);
-      const heads = await page.locator(".screen-floor .portrait__head").evaluateAll((nodes) => {
-        const top = document.querySelector(".screen-floor")!.getBoundingClientRect().top;
-        return nodes.map((node) => node.getBoundingClientRect().top - top);
-      });
+      const heads = await page
+        .locator(".screen-floor .portrait__head, .screen-floor .garden-spirit")
+        .evaluateAll((nodes) => {
+          const top = document.querySelector(".screen-floor")!.getBoundingClientRect().top;
+          return nodes.map((node) => {
+            const box = node.getBoundingClientRect();
+            return box.top - top + Number(node.getAttribute("data-top") ?? 0) * box.height;
+          });
+        });
+      expect(heads.length).toBeGreaterThan(0);
       for (const top of heads) expect(top).toBeGreaterThanOrEqual(0);
       expect(
         await page.evaluate(() => [

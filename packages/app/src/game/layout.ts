@@ -30,6 +30,8 @@ export interface LayoutInput {
   viewport: { width: number; height: number };
   critters: readonly LayoutCritter[];
   focus: number;
+  wideStages?: boolean;
+  elemental?: boolean;
   /** a statement open on the phone: the heap, the bubble and the tags under it give way */
   reading?: boolean;
   /** how tall the open statement's bubble stands with all its text showing, measured by the scene; until it is known,
@@ -206,6 +208,15 @@ export function layoutGame(input: LayoutInput) {
     crowded = !desktop && n > 6;
   /* a sheet sits over the floor; the circle stands on what is left of it, as on the flow page */
   const geo = geometry(W, gathered ? H - DOCK_HEIGHT : H - dockH, n, desktop, input.scene.grown);
+  const sky = input.elemental ? (desktop ? 0.41 : 0.25) : 0;
+  if (sky && input.surface.kind === "dock") {
+    const lift = Math.max(0, (H - dockH) * sky - (geo.cy - geo.ry)) / 2;
+    geo.cy += lift;
+    geo.ry -= lift;
+  }
+  // Leave room for outstretched wings and hands at the edges of the canvas.
+  const wideStages = input.wideStages && n <= 10;
+  if (wideStages) geo.rx = W * (desktop ? 0.393 : 0.328);
   const dock: Rect = { x: 0, y: H - dockH, width: W, height: dockH };
   /* over a sheet there is no critter in focus: the flow page stands the circle in a plain ring (circle()), on a floor
      that runs 24 px under the sheet's rounded top on the phone, the critters 1.5 times larger on desktop */
@@ -245,7 +256,7 @@ export function layoutGame(input: LayoutInput) {
     // a phone's front row stands a tenth of its size into the card's top; a back row half a size behind it, nine tenths
     // as large
     const SINK = 0.1,
-      BEHIND = 0.5,
+      BEHIND = wideStages ? 0.72 : 0.5,
       BACK = 0.9,
       above = STAGE.tall * STAGE.feet;
     // on the phone, never taller than the floor above the card, a pixel spare for a stage's rounded height (QA
@@ -304,9 +315,20 @@ export function layoutGame(input: LayoutInput) {
         sin = Math.sin(angle),
         cos = Math.cos(angle);
       ringSize = 66 + (32 * (sin + 1)) / 2;
-      x = W * (0.5 + 0.36 * cos);
-      y = ringFloor * (0.67 + 0.19 * sin);
-      size = ringSize * ringScale;
+      if (wideStages && input.scene.grown) {
+        const room = H - dockH;
+        x = W * (0.5 + 0.333 * cos);
+        const radius = Math.min(0.31, (0.89 - sky) / 2);
+        y = room * (0.89 - radius + radius * sin);
+        size =
+          ringSize *
+          ringScale *
+          Math.min(1, W / (desktop ? 790 : 375), room / (desktop ? 640 : 492));
+      } else {
+        x = W * (0.5 + 0.36 * cos);
+        y = ringFloor * (0.67 + 0.19 * sin);
+        size = ringSize * ringScale;
+      }
       depth = Math.max(1, Math.round(y));
       face = cos > 0.2 ? "left" : cos < -0.2 ? "right" : "front";
     } else if (slot !== 0) {
@@ -340,13 +362,15 @@ export function layoutGame(input: LayoutInput) {
       pileWidth = !critter.count
         ? 0
         : feastPile
-          ? pileSize.width * 1.9 * ringScale
+          ? pileSize.width * (wideStages ? 1.23 : 1.9) * ringScale
           : ((pileSize.width * 1.1) / 100) * width,
       pileHeight = (pileWidth * pileSize.height) / pileSize.width;
     const pile: Rect & { glyphs?: number } = feastPile
       ? {
-          x: x + (ringSize / 13 / 100) * W - pileWidth / 2,
-          y: y + 0.01 * ringFloor - pileHeight,
+          x: wideStages
+            ? Math.min(W - pileWidth - 3, x + 0.18 * width - pileWidth / 2)
+            : x + (ringSize / 13 / 100) * W - pileWidth / 2,
+          y: wideStages ? y - 0.36 * pileHeight : y + 0.01 * ringFloor - pileHeight,
           width: pileWidth,
           height: pileHeight,
           glyphs,

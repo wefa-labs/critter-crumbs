@@ -178,6 +178,10 @@ Feeding time, the scattering music, comes in as the sting's last second dies awa
 
 ### 4.2 The feast
 
+For a burrow with an elemental home, daylight lasts through Gathering and the first four fifths of Scattering. The last fifth blends daylight into night using the server clock and the two deadlines. If feasts overlap, the burrow page follows the first Scattering deadline. Each feast page follows its own clock.
+
+Night holds through closing and the wait for the key. During the feast the existing wave lights up the home. Water lifts bubbles, Earth sheds petals, Fire lifts embers and Air carries feathers. A replay starts in the dark again. The lit painting stays for results. Reduced motion and Still critters keep the paintings and omit the moving accents. The original lighting below applies to burrows with no selected home.
+
 The one big moment. It plays the first time anyone opens the feast after the scattering deadline, once the client has fetched the key and tallied (PRD R14). *Skip to results* is present from the first frame. The results table is already in the DOM below the grid; the sequence is a reading of it, not a gate in front of it.
 
 **Order.** **G3** — critters are fed in grid order, not by rank, and the finale is shared. A countdown from least to most would make the animation a leaderboard, and this is a recognition tool; the table below the grid carries the ranking for anyone who wants it. The build-up comes from the wave itself and the finale, not from saving the biggest for last.
@@ -352,6 +356,10 @@ The toggles live in Settings, which opens once someone has connected. Before tha
 - No audio library.
 
 ## 6. Performance budget for the 3D scene
+
+The default sculpted renderer shares one transparent canvas across the game floor and creates one mesh per visible species. Draw each critter with its own appearance, pose and feeding state. The world drives the movement and crumb hops. The DOM owns controls, text and piles. Keep the portrait when the stage is outside the 3D budget, in Simple view or when the renderer fails. A retry must leave the current scatter and feast progress intact. Still critters and reduced motion suppress idle movement and the catch animation.
+
+The capture gallery holds a still frame for layout checks. For a repeatable animation check, open `/dev/screens?capture&critters=spirits&count=10&state=scatter` on the development server. Hold the plus control and measure the frames during the pour. Compare with `count=8&cast=family` to see one example of each species. Finish the handful and confirm to play the feast using that scatter. Opening `state=feast` directly plays a sample. These fixtures run locally and do not publish anything.
 
 The floor is a mid-range phone, and the app must be pleasant there, not merely functional.
 

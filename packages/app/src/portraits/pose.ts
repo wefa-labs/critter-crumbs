@@ -1,7 +1,7 @@
 import type { World } from "koota";
 import { REDUCED_MOTION, RIG } from "@critter-crumbs/shared";
 import { Asleep, Clock, Portrait, Rig, Settings } from "../world/traits.js";
-import { portraitState, UNIT } from "./index.js";
+import { portraitState, UNIT } from "./state.js";
 
 /**
  * DOM layout stays in CSS; the simulation writes only its current pose. This is kept apart from the drawing itself

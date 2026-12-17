@@ -76,7 +76,7 @@ export function NoticeProvider({
   return <Notices value={value}>{children}</Notices>;
 }
 
-/** Stands `notice` over the game's floor while the calling screen shows it, or nothing while it is null. */
+/** Stands `notice` above the game's floor while the calling screen shows it, or nothing while it is null. */
 export function useGameNotice(notice: StandingNotice | null) {
   const { post } = useContext(Notices),
     key = useId();
@@ -89,7 +89,7 @@ export function useGameNotice(notice: StandingNotice | null) {
 
 /**
  * The stack, where a screen shows it: the app's notices at the head of its sheet; or with `game`, the game's own (the
- * simple view), which the game stands over the top of its floor (`className`), where its notice always lay. They stay
+ * simple view), which the game keeps between its header and its floor. They stay
  * apart: a whole session of a wrong device clock never covers the circle, and a screen drawn over a game (your critter's
  * profile) does not offer to retry the game's 3D beneath it (docs/decisions.md, 2026-11-09).
  */

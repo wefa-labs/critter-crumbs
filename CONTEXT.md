@@ -12,6 +12,9 @@ _Avoid_: avatar, character, creature (in UI), recipient, candidate
 The group. Persistent and reused across feasts; a person can belong to many.
 _Avoid_: circle, team, org, DAO, group
 
+**Elemental home**:
+The setting a burrow’s creator chooses or changes for everyone across feasts. Water, Earth, Fire and Air are independent of each critter’s element.
+
 **Feast**:
 One whole event, and the moment everything opens at its end.
 _Avoid_: round, epoch, cycle, vote, election
@@ -41,7 +44,7 @@ A burrow member in a feast's frozen set: they scatter and, in a people feast, ar
 _Avoid_: voter, user, member (when the feast context matters)
 
 **Burrow creator**:
-The person who created a burrow. May remove another member, with the removal visible to the remaining members.
+The person who created a burrow. While a member, they can change its elemental home and remove another member. The remaining members see each removal.
 _Avoid_: owner, admin (when naming this role)
 
 **Removal**:

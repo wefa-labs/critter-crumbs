@@ -263,8 +263,12 @@ test.describe("phone", () => {
       const picker = page.getByRole("alertdialog");
       const app = picker.getByRole("button", { name: /Phone App/ });
       await expect(app).toBeVisible({ timeout: 15000 });
-      const rect = (await picker.boundingBox())!;
-      expect(rect.y + rect.height).toBeCloseTo(812, 0);
+      await expect
+        .poll(async () => {
+          const rect = await picker.boundingBox();
+          return rect && rect.y + rect.height;
+        })
+        .toBeCloseTo(812, 0);
       await app.tap();
       await expect(picker).toHaveCount(0);
       await expect(page.getByText(/switch back to Critter Crumbs/)).toBeVisible();

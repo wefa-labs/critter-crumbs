@@ -55,6 +55,7 @@ export function createFeasts(db: Database, clock: () => number, timelock?: Timel
           : {}),
         id,
         burrowName: snapshot.burrow.name,
+        home: snapshot.burrow.home,
         title: row.title,
         context: row.context,
         kind: row.kind,
@@ -107,6 +108,7 @@ export function createFeasts(db: Database, clock: () => number, timelock?: Timel
     return {
       ...feast,
       ...resultView(row),
+      home: snapshot.burrow.home,
       burrowName: snapshot.burrow.name,
       portraits: portraits(snapshot, row, targets),
       phase,
