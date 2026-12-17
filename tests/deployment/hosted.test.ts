@@ -36,15 +36,15 @@ const preview = {
   VITE_BASE_RPC_URL: "https://mainnet.base.org",
 };
 
+const noConnection = () => {
+  throw new Error("Unexpected database connection");
+};
+
 test.each([
   { VERCEL_ENV: "production" },
   { VERCEL_GIT_COMMIT_REF: "other" },
   { CC_MAINNET_TARGET: "" },
   { APP_ORIGIN: "https://other.example.org" },
-  {
-    APP_ORIGIN: "https://www.crittercrumbs.app",
-    CC_EXPECTED_ORIGIN: "https://www.crittercrumbs.app",
-  },
   { EAS_CHAIN_ID: "84532", SHUTTER_MODE: "chiado" },
   { EAS_RESULT_SCHEMA_UID: preview.EAS_BALLOT_SCHEMA_UID },
   { VITE_BASE_RPC_URL: "https://sepolia.base.org" },
@@ -52,7 +52,21 @@ test.each([
   { CC_EXPECTED_NEON_HOST: "ep-shared.us-east-1.aws.neon.tech" },
   { SHUTTER_API_KEY: "" },
 ])("refuses mainnet configuration drift before contacting services (%#)", async (changes) => {
-  await expect(checkHosted({ ...preview, ...changes })).rejects.toThrow(/configuration/);
+  await expect(checkHosted({ ...preview, ...changes }, noConnection)).rejects.toThrow(
+    /configuration/
+  );
+});
+
+test.each([
+  "https://crittercrumbs.app",
+  "https://crittercrumbs.app:8443",
+  "https://crittercrumbs.app.",
+  "https://www.crittercrumbs.app",
+  "https://www.crittercrumbs.app.",
+])("Preview refuses the production hostname at %s", async (origin) => {
+  await expect(
+    checkHosted({ ...preview, APP_ORIGIN: origin, CC_EXPECTED_ORIGIN: origin }, noConnection)
+  ).rejects.toThrow("configuration");
 });
 
 const ledger = (await readdir("db/migrations"))
@@ -78,12 +92,16 @@ test("both hosted targets run authenticated Shutter and read-only Base checks", 
     CC_MAINNET_TARGET: "production",
     VERCEL_GIT_COMMIT_REF: "main",
     CC_EXPECTED_BRANCH: "main",
-    APP_ORIGIN: "https://www.crittercrumbs.app",
-    CC_EXPECTED_ORIGIN: "https://www.crittercrumbs.app",
+    APP_ORIGIN: "https://crittercrumbs.app",
+    CC_EXPECTED_ORIGIN: "https://crittercrumbs.app",
     CC_EXPECTED_NEON_HOST: "ep-production-pooler.us-east-1.aws.neon.tech",
     PRODUCTION_DATABASE_URL: REHEARSAL_DATABASE_URL.replace("ep-preview", "ep-production"),
     PRODUCTION_SESSION_SECRET: REHEARSAL_SESSION_SECRET.replace("preview", "production"),
   };
+  const alias = "https://www.crittercrumbs.app";
+  await expect(
+    checkHosted({ ...production, APP_ORIGIN: alias, CC_EXPECTED_ORIGIN: alias }, noConnection)
+  ).rejects.toThrow("configuration");
   for (const env of [preview, production]) {
     const checks: string[][] = [];
     await checkHosted(env, database(), (args) => {

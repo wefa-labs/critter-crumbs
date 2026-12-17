@@ -1,8 +1,16 @@
 # Deployment
 
+## Production origin
+
+Use `https://crittercrumbs.app` with no trailing slash for Production `APP_ORIGIN`, the local release wrapper and the Reown allowlist. Vercel redirects `www.crittercrumbs.app` to the apex. Check that the final address matches before testing sign-in. A mismatch can cause the API to reject writes with HTTP 403. Keep the protected Preview on its own exact HTTPS origin.
+
+For a mainnet update, follow [the mainnet checks](#build-and-check-each-mainnet-target) and [production recovery instructions](#production-and-recovery). Keep the existing database and session secret. Before publishing the API, compare `SELECT name FROM schema_migrations ORDER BY name` with `db/migrations`. The elemental home release requires `0010_burrow_home.sql`. For pending migrations, verify the target endpoint and securely inject only that target’s connection as `DATABASE_URL` into an isolated migration process. Run `bun run migrate` once, serially, and recheck the ledger. Never seed production.
+
 ## Production on testnet
 
-The public app uses Shutter on Chiado and EAS on Base Sepolia (decision of 2026-10-08). **It was first deployed on 11 October 2026, from `main` at `c86d8b1`;** later deployments are listed in the [deployment record](#deployment-record). Until that day the project's only deployment was the old repository's first commit, and the address answered 404. The app could not have run there before either: the production bundle was blank under the page policy, could not connect, and could not scatter or open a feast (`docs/decisions.md`, 9 and 10 October; `docs/reviews/october-qa`). The address is https://www.crittercrumbs.app, and the apex redirects there. It is the Vercel project `critter-crumbs` in the Greenpill Dev Guild team (Pro), with functions in `iad1`, next to the Neon database in AWS `us-east-1`. The rehearsal run sheet is [rehearsal.md](rehearsal.md).
+**Historical configuration only.** The following commands and deployment record describe the former Chiado and Base Sepolia beta. Do not use them to update mainnet.
+
+The public beta used Shutter on Chiado and EAS on Base Sepolia. It first deployed on 11 October 2026 from `main` at `c86d8b1`. The [deployment record](#deployment-record) lists testnet releases. The Vercel project is `critter-crumbs` in the Greenpill Dev Guild team (Pro), with functions in `iad1`, next to Neon in AWS `us-east-1`.
 
 | Variable (Production) | Value |
 |---|---|
@@ -44,7 +52,7 @@ Nothing that needs an account was checked. The solo smoke feast in the run sheet
 
 ### Deployment record
 
-Vercel keeps no commit for a deployment made from the command line, so each production deployment is recorded here. The last row is live. To roll back, promote the row above it in Vercel.
+Vercel keeps no commit for a deployment made from the command line, so each production deployment is recorded here. For the current production deployment and rollback target, check the active domain in Vercel.
 
 | Live from (PDT) | `main` | Deployment | What changed |
 |---|---|---|---|
@@ -104,7 +112,7 @@ Use the repository root and keep the [root build command](../../vercel.json) in 
 
 ### Production and recovery
 
-After the successful rehearsal, repeat the setup with a separate empty migrated production database. Use production-only `PRODUCTION_DATABASE_URL`, a new `PRODUCTION_SESSION_SECRET` and a separately scoped `SHUTTER_API_KEY`. Use `https://www.crittercrumbs.app` for the exact production origin and Reown. Keep previous deployment IDs and preserve testnet data. Afo alone runs `bun run deploy --production --execute` from the reviewed release branch. Verify the live label, sign-in and origin checks before admitting participants.
+For the first launch only, use a separate empty migrated production database after rehearsal. For later updates, preserve the production database, session secret and Shutter configuration. Use production-only `PRODUCTION_DATABASE_URL`, `PRODUCTION_SESSION_SECRET` and `SHUTTER_API_KEY`. Keep previous deployment IDs and preserve testnet data. Afo alone runs `bun run deploy --production --execute` from the reviewed release branch. Verify the final origin is `https://crittercrumbs.app`, confirm “Live · Mainnet”, then test sign-in and a saved change before admitting participants.
 
 Before a real feast opens, Afo can restore the prior deployment with its original settings. Once a live registration exists, pause new activity and recover with a compatible mainnet build, the same database, session secret and Shutter deployment. Never point an active feast at testnet or reset its registration. Keep results within the burrow. Payments happen separately.
 

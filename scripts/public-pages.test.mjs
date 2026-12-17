@@ -17,7 +17,7 @@ test("the production build and Vercel routes expose only the three public pages 
       .map((file) => [file.fileName, file.source])
   );
   const rewrite = (path) => vercel.rewrites.find((rule) => matches(rule, path))?.destination;
-  const origin = "https://www.crittercrumbs.app";
+  const origin = "https://crittercrumbs.app";
   const publicPaths = ["/", "/how-it-works", "/how-it-works/why"];
   const scripts = result.output.filter((file) => file.type === "chunk");
   for (const path of publicPaths) {

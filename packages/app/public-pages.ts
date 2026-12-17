@@ -1,7 +1,7 @@
 import { copy, formatCopy, seoCopy, whyCopy } from "@critter-crumbs/shared";
 import type { Plugin } from "vite";
 
-const site = "https://www.crittercrumbs.app";
+const site = "https://crittercrumbs.app";
 const image = `${site}/scenes/social-preview.jpg`;
 
 const escape = (value: string) =>

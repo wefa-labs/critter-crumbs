@@ -20,6 +20,12 @@ export async function checkHosted(
     };
     const target = required("CC_MAINNET_TARGET");
     const origin = new URL(required("APP_ORIGIN"));
+    const productionHost = "crittercrumbs.app";
+    const hostname = origin.hostname.replace(/\.$/, "");
+    const validOrigin =
+      target === "production"
+        ? origin.origin === `https://${productionHost}`
+        : hostname !== productionHost && hostname !== `www.${productionHost}`;
     const base = new URL(required("VITE_BASE_RPC_URL"));
     const { DATABASE_URL } = deploymentStorage(env);
     if (
@@ -29,7 +35,7 @@ export async function checkHosted(
       origin.protocol !== "https:" ||
       origin.origin !== env.APP_ORIGIN ||
       origin.origin !== env.CC_EXPECTED_ORIGIN ||
-      (target === "production") !== (origin.origin === "https://www.crittercrumbs.app") ||
+      !validOrigin ||
       base.protocol !== "https:" ||
       base.origin !== env.CC_EXPECTED_BASE_ORIGIN ||
       env.EAS_CHAIN_ID !== "8453" ||

@@ -123,7 +123,7 @@ function upload(
 ) {
   const branch = target === "preview" ? "codex/mainnet-rehearsal" : "main";
   const origin =
-    target === "preview" ? "https://rehearsal.example.org" : "https://www.crittercrumbs.app";
+    target === "preview" ? "https://rehearsal.example.org" : "https://crittercrumbs.app";
   const host = "ep-fixture-pooler.us-east-1.aws.neon.tech";
   const stub = `
     import child from "node:child_process";
