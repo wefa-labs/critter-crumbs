@@ -1,5 +1,13 @@
+import { nightfall } from "../game/nightfall.js";
 import { phaseAt } from "@critter-crumbs/core";
-import type { CopyId, FeastClock, MemberRemoval, Phase, Profile } from "@critter-crumbs/shared";
+import type {
+  BurrowHome,
+  CopyId,
+  FeastClock,
+  MemberRemoval,
+  Phase,
+  Profile,
+} from "@critter-crumbs/shared";
 import type { MemberFeast } from "./feast-view.js";
 import type { RowFace } from "./place-screen.js";
 import { displayName, shortAddress } from "./ui.js";
@@ -19,6 +27,7 @@ export interface BurrowFeast extends FeastClock {
 }
 /** The burrow as `GET /api/burrows/:id` gives it to a member. Drafts are listed only to the member who made them. */
 export interface BurrowView {
+  home?: BurrowHome | null;
   id: string;
   name: string;
   createdBy: string;
@@ -26,6 +35,11 @@ export interface BurrowView {
   serverNow: number;
   members: BurrowMember[];
   feasts: BurrowFeast[];
+}
+
+export function burrowSky(view: BurrowView, now: number) {
+  const next = feastsUnderWay(view.feasts, now).find(({ phase }) => phase === "scattering");
+  return { home: view.home, night: next ? nightfall(next.feast, now) : 0 };
 }
 
 export const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();

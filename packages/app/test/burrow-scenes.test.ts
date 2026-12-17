@@ -37,7 +37,7 @@ describe("your critter on home and before a burrow", () => {
       place(NEW_BURROW_SCENE.critter),
       NEW_BURROW_SCENE.critter.face,
       NEW_BURROW_SCENE.sheetHeight,
-    ]).toEqual([[40, 92, 110], "right", 330]);
+    ]).toEqual([[40, 92, 110], "right", 464]);
     expect([
       place(FRESH_BURROW_SCENE.critter),
       FRESH_BURROW_SCENE.critter.face,

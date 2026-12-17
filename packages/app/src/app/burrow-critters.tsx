@@ -5,6 +5,7 @@ import { AddCritter, CopyLink, viewerOf, type ScreenProps } from "./burrow-parts
 import { BURROW_SHEETS, burrowPainting } from "./burrow-scenes.js";
 import {
   activeMembers,
+  burrowSky,
   sameAddress,
   shortDate,
   type BurrowMember,
@@ -54,6 +55,7 @@ export function CrittersScreen({
       back={() => navigate(`/burrows/${view.id}`)}
       viewer={viewerOf(screen)}
       painting={burrowPainting(view.feasts)}
+      {...burrowSky(view, view.serverNow)}
       sheetHeight={BURROW_SHEETS.critters}
       floor={null}
       className="burrow-screen burrow-critters"

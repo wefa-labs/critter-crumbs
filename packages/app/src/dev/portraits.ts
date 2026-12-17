@@ -1,3 +1,4 @@
+import { sculpted } from "../portraits/version.js";
 import { paintCritter as createPortrait } from "../portraits/painter.js";
 import { copy, devCopy, formatDevCopy } from "@critter-crumbs/shared";
 import { disposePortrait } from "../portraits/index.js";
@@ -10,6 +11,7 @@ export function mountPortraitWorkshop(root: HTMLElement) {
   const { settings, storage } = browserSettings(window);
   const game = createWorld({
     issued: 100,
+    critterVersion: sculpted ? "2" : "1",
     settings,
     critters: Array.from({ length: 24 }, (_, index) => ({
       id: String(index),

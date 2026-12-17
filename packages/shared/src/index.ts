@@ -7,6 +7,7 @@ export {
   BALLOT_TIME_TOLERANCE_SECONDS,
 } from "./limits.js";
 export type * from "./types.js";
+export { BURROW_HOMES } from "./types.js";
 export {
   copy,
   devCopy,

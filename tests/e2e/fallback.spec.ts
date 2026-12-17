@@ -2,9 +2,8 @@ import { test, expect } from "playwright/test";
 import { connectLocal } from "./session.js";
 
 /* Design System §11: when 3D gives up, a notice says so and "every control keeps working". The notice once sat in the
-   game's own row, where it took a column of the screen and pushed + and the next arrow off a phone. Every build
-   draws Garden Spirits by default, which have no 3D, so the page is opened with version 1 (?critters=1), and
-   the 3D module is refused, which is one of the ways in. */
+   game's own row, where it took a column of the screen and pushed + and the next arrow off a phone.
+   Exercise the original version 1 path by refusing the 3D module. */
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },

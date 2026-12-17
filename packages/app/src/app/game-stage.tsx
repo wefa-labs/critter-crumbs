@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Entity } from "koota";
 import { Asleep, Identity, Name, Portrait } from "../world/index.js";
-import { disposePortrait } from "../portraits/index.js";
+import { disposePortrait } from "../portraits/state.js";
 import { paintCritter } from "../portraits/painter.js";
 export function GameStage({ entity }: { entity: Entity }) {
   const host = useRef<HTMLDivElement>(null),

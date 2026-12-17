@@ -239,3 +239,129 @@ dialog.app-dialog.game-dialog.burrow-who {
 .burrow-screen .game-dialog .dialog-actions .pill {
   flex: 1;
 }
+
+.home-choices {
+  margin: 14px 0 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: none;
+}
+.home-choices legend {
+  padding: 0;
+  font-weight: 700;
+  font-size: var(--cc-text-md);
+}
+.home-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.home-options label {
+  margin: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  height: clamp(64px, 9dvh, 90px);
+  border-radius: 14px;
+  cursor: pointer;
+  padding: 10px;
+  color: #fff8ea;
+  font-weight: 700;
+  font-size: var(--cc-text-md);
+  background: #222037;
+}
+.home-options img,
+.home-options label::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-fit: cover;
+}
+.home-options label::before {
+  content: "";
+  background: linear-gradient(transparent 15%, rgb(19 12 31 / 90%));
+  z-index: -1;
+}
+.home-options label:has(:checked) {
+  outline: 3px solid var(--cc-action);
+  outline-offset: -3px;
+}
+.home-options label:has(:focus-visible) {
+  outline: 3px solid var(--cc-text);
+  outline-offset: 2px;
+}
+.home-options input[type="radio"] {
+  appearance: none;
+  padding: 0;
+  margin: 0;
+  border: 2px solid currentColor;
+  color: inherit;
+  background: rgb(20 16 28 / 50%);
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  cursor: pointer;
+}
+.home-options input:checked {
+  background: var(--cc-action);
+  box-shadow: inset 0 0 0 3px #281e26;
+}
+@media (forced-colors: active) {
+  .home-options input[type="radio"] {
+    appearance: auto;
+  }
+}
+
+.home-settings-link img {
+  width: 64px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.burrow-settings .home-choices {
+  margin: 0;
+}
+.burrow-settings .elemental-home {
+  --scene-feast: 1;
+}
+.home-preview {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--cc-radius-pill);
+  background: var(--cc-bg-sunken);
+}
+.home-preview button {
+  box-shadow: none;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--cc-radius-pill);
+  border: 1px solid transparent;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--cc-text-2);
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+}
+.home-preview button[aria-pressed="true"]:enabled {
+  border: var(--cc-border-strong);
+  box-shadow: var(--cc-shadow-1);
+  background: var(--cc-bg);
+  color: var(--cc-text);
+}
+.home-preview button:disabled {
+  opacity: 0.55;
+}
+.home-preview button:focus-visible {
+  outline: 2px solid var(--cc-text);
+  outline-offset: 1px;
+}

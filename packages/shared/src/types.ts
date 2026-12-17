@@ -80,6 +80,9 @@ export interface Registration {
   eonKey: Hex;
   txHash: Hex | null;
 }
+export const BURROW_HOMES = ["water", "earth", "fire", "air"] as const;
+export type BurrowHome = (typeof BURROW_HOMES)[number];
+
 export interface Feast extends FeastClock, Omit<FeastSetup, "options"> {
   id: string;
   burrowId: string;

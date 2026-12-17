@@ -5,6 +5,7 @@ import {
   parseUuid,
   record,
   type Address,
+  type BurrowHome,
 } from "@critter-crumbs/shared";
 import { randomUUID } from "node:crypto";
 import { phaseAt } from "@critter-crumbs/core";
@@ -27,6 +28,13 @@ export function createBurrows(db: Database, clock: () => number, ens?: EnsResolv
       const snapshot = await transactions.read(id);
       requireMember(snapshot, address);
       return burrowView(snapshot, address);
+    },
+    async changeHome(id: string, actor: Address, home: BurrowHome) {
+      return transactions.write(id, (snapshot) => {
+        requireMember(snapshot, actor);
+        if (snapshot.burrow.created_by !== actor) throw new HttpError(403, "burrow.home.authority");
+        return { home, sql: [], result: { id, home } };
+      });
     },
     async add(id: string, actor: Address, input: string) {
       requireMember(await transactions.read(id), actor);

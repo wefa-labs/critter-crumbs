@@ -18,12 +18,14 @@ export function Reveal({
   settings,
   announce,
   viewer,
+  now = feast.serverNow,
   read = (at) => navigate(readPath(feast.id, at)),
 }: {
   feast: MemberFeast;
   settings: GameSettings;
   announce: (text: string) => void;
   viewer: string;
+  now?: number;
   read?: (at?: number) => void;
 }) {
   const audio = useAudio(),
@@ -74,6 +76,7 @@ export function Reveal({
           focus={focus}
           turnTo={setFocus}
           state={gameStates.reveal}
+          now={now}
           editable={false}
           onRead={read}
           announce={announce}

@@ -3,7 +3,7 @@ import { generateCritter } from "@critter-crumbs/core";
 import { copy, formatCopy, type CopyId, type Profile, type Target } from "@critter-crumbs/shared";
 import { CrumbGlyph } from "../game/mound.js";
 import { Loader } from "../game/sheet-parts.js";
-import { disposePortrait } from "../portraits/index.js";
+import { disposePortrait } from "../portraits/state.js";
 import { paintCritter } from "../portraits/painter.js";
 import { critterVersion } from "../portraits/version.js";
 import { portraitMetrics } from "../portraits/metrics.js";

@@ -41,8 +41,16 @@ export const scatteringStates: GameScreenState[] = [
   "failed",
   "closed",
 ];
-export const galleryUrl = (state: GameScreenState, count: number, scene: string) =>
-  `/dev/screens?capture&state=${state}&count=${count}&scene=${scene}`;
+export const galleryUrl = (
+  state: GameScreenState,
+  count: number,
+  scene: string,
+  spirits = false,
+  family = false
+) =>
+  `/dev/screens?capture&state=${state}&count=${count}&scene=${scene}` +
+  (spirits ? "&critters=spirits" : "") +
+  (family ? "&cast=family" : "");
 /** The feast's still frame stops the world's clock. */
 export const stillFrame = "paused" as const;
 /** The gallery shows the viewer's own critter third, as the review pages do. */
@@ -111,7 +119,11 @@ const scatterersAt = (state: GameScreenState, count: number) =>
           (index) => index !== referenceCast(count).zero
         );
 
-export function fixtureFeast(count: number, state: GameScreenState = "scatter"): MemberFeast {
+export function fixtureFeast(
+  count: number,
+  state: GameScreenState = "scatter",
+  family = false
+): MemberFeast {
   /* past the close: the feast is laid out, played or read, and everyone but the cast's one has scattered */
   const feasting =
     isResultState(state) ||
@@ -119,7 +131,13 @@ export function fixtureFeast(count: number, state: GameScreenState = "scatter"):
     state === "feasted" ||
     state === "waiting" ||
     state === "key";
-  const people = members.slice(0, count),
+  // The optional art comparison uses ordinary version 2 inputs from the species sheets.
+  const examples = ["30", "52", "31", "61", "7e", "ef", "18a", "fc"];
+  const people = members
+      .slice(0, count)
+      .map((p, i) =>
+        family && examples[i] ? { ...p, address: "0x" + examples[i]!.padStart(40, "0") } : p
+      ),
     targets = people.map((p, index) => ({
       id: ("0x" + p.address.toLowerCase().slice(2).padStart(64, "0")) as Hex,
       ownerAddress: parseAddress(p.address),
@@ -178,7 +196,13 @@ export function fixtureFeast(count: number, state: GameScreenState = "scatter"):
  * totals land near the scatter page's. One scatterer splitting evenly makes the tie (flow 46); nobody, no scatters. For
  * every scatter unreadable, the same givers' scatters are saved and none of them opens (QA copy-01).
  */
-export function fixtureOpened(feast: MemberFeast, state: GameScreenState): OpenedFeast {
+export function fixtureOpened(
+  feast: MemberFeast,
+  state: GameScreenState,
+  confirmed?: number[]
+): OpenedFeast {
+  if (confirmed && confirmed.length !== feast.targets.length)
+    throw new RangeError("Missing preview target");
   const ballots: TallyCandidate[] = [],
     givers: OpenedFeast["givers"] = [],
     n = feast.targets.length,
@@ -188,14 +212,16 @@ export function fixtureOpened(feast: MemberFeast, state: GameScreenState): Opene
   scatterers.forEach((g, i) => {
     const attester = feast.participants[g]!;
     const amounts =
-      state === "tie"
-        ? feast.targets.map((_, c) => (c === 0 || c === 3 ? 50 : 0))
-        : distribute(
-            feast.targets.map((_, c) =>
-              c === g ? 0 : cast.received[c]! * (1 + (((g * 5 + c * 3) % 7) - 3) * 0.08)
-            ),
-            100
-          );
+      confirmed && g === VIEWER
+        ? confirmed
+        : state === "tie"
+          ? feast.targets.map((_, c) => (c === 0 || c === 3 ? 50 : 0))
+          : distribute(
+              feast.targets.map((_, c) =>
+                c === g ? 0 : cast.received[c]! * (1 + (((g * 5 + c * 3) % 7) - 3) * 0.08)
+              ),
+              100
+            );
     const seq = String(i + 1),
       uid = ("0x" + (i + 1).toString(16).padStart(64, "0")) as Hex;
     if (state === "unreadable") {
@@ -220,19 +246,17 @@ export function fixtureOpened(feast: MemberFeast, state: GameScreenState): Opene
     givers.push({ seq, uid, attester, amounts });
   });
   const closeRecord = createCloseRecord(feast.id, ballots, feast.scatteringEndsAt);
-  return {
-    closeRecord,
-    missingUids: [],
-    givers,
-    result: tally({
-      feastId: feast.id,
-      publishedSetHash: closeRecord.publishedSetHash,
-      crumbsIssued: 100,
-      targets: feast.targets,
-      participants: feast.participants,
-      ballots,
-    }),
-  };
+  const result = tally({
+    feastId: feast.id,
+    publishedSetHash: closeRecord.publishedSetHash,
+    crumbsIssued: 100,
+    targets: feast.targets,
+    participants: feast.participants,
+    ballots,
+  });
+  if (confirmed && !result.counted.some((entry) => entry.attester === feast.participants[VIEWER]))
+    throw new RangeError("Invalid preview scatter");
+  return { closeRecord, missingUids: [], givers, result };
 }
 export function fixtureRecord(feast: MemberFeast, opened: OpenedFeast): ResultAttestation {
   return {

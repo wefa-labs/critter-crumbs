@@ -10,6 +10,7 @@ const protectedRoutes = [
   ["PUT", "/me"],
   ["POST", "/burrows"],
   ["GET", `/burrows/${id}`],
+  ["PUT", `/burrows/${id}`],
   ...["members", "join", "leave", "removals", "feasts"].map((action) => [
     "POST",
     `/burrows/${id}/${action}`,

@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from "react";
 import { copy, RENDER_BUDGET } from "@critter-crumbs/shared";
-import { supportsMesh } from "../portraits/version.js";
+import { supportsMesh, sculpted } from "../portraits/version.js";
 import { Identity } from "../world/index.js";
 import type { GameSettings } from "../world/index.js";
 import type { StageRuntime } from "../sim/stage-runtime.js";
@@ -57,6 +57,9 @@ export function Renderer({
   announce: (text: string) => void;
   diagnostics?: Pick<SceneProps, "onFrame" | "onRenderer">;
 }) {
+  const spirits =
+    sculpted &&
+    runtime.critters.every((entity) => entity.get(Identity)!.parameters.version === "2");
   const [policy] = useState(renderingSession),
     state = useSyncExternalStore(policy.subscribe, policy.snapshot),
     [Scene, setScene] = useState<ComponentType<SceneProps> | null>(null),
@@ -67,7 +70,7 @@ export function Renderer({
     let active = true;
     void import("../three/index.js")
       .then((module) => {
-        if (active) setScene(() => module.StageScene);
+        if (active) setScene(() => (spirits ? module.SpiritScene : module.StageScene));
       })
       .catch(() => {
         if (active) policy.failed();
@@ -75,7 +78,7 @@ export function Renderer({
     return () => {
       active = false;
     };
-  }, [settings.simple, state.phase === "fallback", attempt]);
+  }, [settings.simple, state.phase === "fallback", attempt, spirits, runtime, policy]);
   useEffect(() => {
     const notice = policy.takeAnnouncement();
     if (notice) announce(copy[notice]);
@@ -127,7 +130,7 @@ export function Renderer({
       if (!onScreen) policy.pause();
       const chosen = visible.slice(
         0,
-        Math.floor((RENDER_BUDGET.sceneCalls - 1) / RENDER_BUDGET.callsPerCritter)
+        Math.floor((RENDER_BUDGET.sceneCalls - (spirits ? 0 : 1)) / RENDER_BUDGET.callsPerCritter)
       );
       setStages((previous) =>
         previous.length === chosen.length && previous.every((node, i) => node === chosen[i])
@@ -163,7 +166,7 @@ export function Renderer({
       if (runtime.alive) runtime.ticker.setVisible(true);
       nodes.forEach((node) => delete node.dataset.mesh);
     };
-  }, [runtime]);
+  }, [runtime, spirits]);
   if (portraitsOnly(runtime)) return null;
   return (
     <>

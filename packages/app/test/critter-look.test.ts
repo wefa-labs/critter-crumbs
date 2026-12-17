@@ -4,17 +4,17 @@ import { generate2 } from "@critter-crumbs/core";
 import { gardenDraw } from "../src/portraits/garden/species.js";
 import { CLOVER, FERN, JUNIPER, MOSS, openingVariant } from "../src/app/painted-scene.js";
 
-test("every build draws Garden Spirits unless a page asks for version 1 (decision of 2 November 2026)", () => {
+test("every build opens sculpted spirits and respects explicit artwork links", () => {
   for (const development of [false, true]) {
-    expect(critterLook(development, "")).toBe("garden");
-    // links shared while the art was under review keep working
+    expect(critterLook(development, "")).toBe("spirits");
+    expect(critterLook(development, "?critters=spirits")).toBe("spirits");
     expect(critterLook(development, "?critters=garden")).toBe("garden");
     expect(critterLook(development, "?critters=1")).toBe("baseline");
-    expect(critterLook(development, "?critters=nonsense")).toBe("garden");
+    expect(critterLook(development, "?critters=nonsense")).toBe("spirits");
   }
   // the October inked drawing stays on the development server only
   expect(critterLook(true, "?critters=2")).toBe("inked");
-  expect(critterLook(false, "?critters=2")).toBe("garden");
+  expect(critterLook(false, "?critters=2")).toBe("spirits");
 });
 
 test("the opening screens show one critter of each element under Garden Spirits, and every first drawing elsewhere", () => {

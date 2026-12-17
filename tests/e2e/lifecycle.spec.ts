@@ -49,8 +49,10 @@ const scenarios: Record<Feast["kind"], Scenario> = {
 
 async function focusCritter(page: Page, names: string[], name: string) {
   const focus = page.locator(".focus-row .focus-name");
-  await expect(focus).toBeVisible();
-  const current = names.indexOf(await focus.innerText());
+  // Desktop shows the focused name on the floor and hides the phone's dock label.
+  const spot = page.locator('.circle-spot[data-slot="0"]');
+  await expect(spot).toBeVisible();
+  const current = Number(await spot.getAttribute("data-spot"));
   const target = names.indexOf(name);
   expect(current).toBeGreaterThanOrEqual(0);
   expect(target).toBeGreaterThanOrEqual(0);
@@ -58,6 +60,7 @@ async function focusCritter(page: Page, names: string[], name: string) {
   const next = forward <= names.length / 2;
   const button = page.getByRole("button", { name: next ? "Next" : "Previous", exact: true });
   for (let step = 0; step < (next ? forward : names.length - forward); step++) await button.click();
+  await expect(spot).toHaveAttribute("data-spot", String(target));
   await expect(focus).toHaveText(name);
 }
 
@@ -104,8 +107,11 @@ async function downloadResults(page: Page) {
 }
 
 for (const kind of ["people", "options"] as const)
-  for (const simple of [true, false])
-    test(`${kind} lifecycle in ${simple ? "Simple view" : "default view"} opens independently and exports the latest scatter`, async ({
+  for (const view of ["Simple view", "painted garden", "default view"]) {
+    const simple = view === "Simple view",
+      spirits = view !== "painted garden";
+    const look = spirits ? "" : "?critters=garden";
+    test(`${kind} lifecycle in ${view} opens independently and exports the latest scatter`, async ({
       browser,
       baseURL,
       request,
@@ -140,7 +146,10 @@ for (const kind of ["people", "options"] as const)
       async function openPage(index: number) {
         const context = await browser.newContext({
           baseURL: origin,
-          viewport: { width: 375, height: 812 },
+          viewport:
+            !simple && spirits && index > 2
+              ? { width: 1280, height: 900 }
+              : { width: 375, height: 812 },
         });
         contexts.push(context);
         await context.addInitScript(
@@ -148,7 +157,7 @@ for (const kind of ["people", "options"] as const)
             if (location.origin === origin)
               localStorage.setItem("cc.view.simple", simple ? "1" : "0");
           },
-          { origin, simple }
+          { origin, simple: simple || (spirits && index % 2 === 0) }
         );
         const page = await newPage(context);
         if (simple) await installQaAccount(page, origin, feast, index);
@@ -158,10 +167,10 @@ for (const kind of ["people", "options"] as const)
         const connect = (page: Page, index: number) =>
           simple ? connectQaAccount(page) : connectLocal(page, index);
         const first = await openPage(1);
-        await first.goto(feastPath, { waitUntil: "domcontentloaded" });
+        await first.goto(feastPath + look, { waitUntil: "domcontentloaded" });
         await connect(first, 1);
         const second = await openPage(2);
-        await second.goto(feastPath, { waitUntil: "domcontentloaded" });
+        await second.goto(feastPath + look, { waitUntil: "domcontentloaded" });
         await connect(second, 2);
         const contribution = "A concrete contribution for this rehearsal.";
         const text = `${contribution}\nhttps://example.com/notes`;
@@ -200,7 +209,7 @@ for (const kind of ["people", "options"] as const)
         expect(revealed.status).toBe(200);
         expect(revealed.body.phase).toBe("scattering");
         expect(revealed.body.statements).toContainEqual(savedStatement);
-        await second.goto(`${feastPath}/read`, { waitUntil: "domcontentloaded" });
+        await second.goto(`${feastPath}/read${look}`, { waitUntil: "domcontentloaded" });
         await expect(second.locator(".phone-statement")).toBeVisible();
         for (let i = 0; i < feast.targets.findIndex((target) => target.name === "Moss"); i++)
           await second.locator(".dock-turn").last().click();
@@ -218,13 +227,22 @@ for (const kind of ["people", "options"] as const)
           const gatheringPage = gatheringPages[i];
           const page = gatheringPage ?? (await openPage(i + 1));
           if (gatheringPage) await page.context().clearCookies();
-          await page.goto(`${feastPath}/scatter`, { waitUntil: "domcontentloaded" });
+          await page.goto(`${feastPath}/scatter${look}`, { waitUntil: "domcontentloaded" });
           await connect(page, i + 1);
           const { status, body: profile } = await readJson<{ address: Address }>(page, "/api/me");
           expect(status).toBe(200);
           expect(profile.address).toBe(accounts[i]!.address);
           await expect(page.locator(".game-scene .portrait-v2").first()).toBeVisible();
-          await expect(page.locator("canvas")).toHaveCount(0);
+          if (spirits)
+            await expect(page.locator(".game-scene .garden-spirit")).toHaveCount(
+              feast.targets.length
+            );
+          if (simple || !spirits || i % 2 === 1)
+            await expect(page.locator("canvas")).toHaveCount(0);
+          else
+            await expect(page.locator(".circle-spot [data-mesh=ready]").first()).toBeVisible({
+              timeout: 16000,
+            });
           const screen = await watchGameScreen(page);
           if (kind === "people") {
             await focusCritter(page, names, accounts[i]!.name);
@@ -232,7 +250,10 @@ for (const kind of ["people", "options"] as const)
             await expect(focus).toContainText("You");
             await expect(focus.getByRole("textbox")).toHaveCount(0);
             await expect(focus.getByRole("button")).toHaveCount(0);
-            await page.getByRole("button", { name: "You", exact: true }).press("Enter");
+            await page
+              .locator('.circle-spot[data-slot="0"]')
+              .getByRole("button", { name: "You", exact: true })
+              .press("Enter");
             await expect(page.locator(".crumbs-left-count")).toHaveText("100");
           }
           await setCrumbs(page, names, name, 100);
@@ -305,7 +326,7 @@ for (const kind of ["people", "options"] as const)
           const page = gatheringPage ?? (await newPage(context));
           const screen = await watchNextLoad(page);
           if (gatheringPage) await page.reload({ waitUntil: "domcontentloaded" });
-          else await page.goto(`${feastPath}/scatter`, { waitUntil: "domcontentloaded" });
+          else await page.goto(`${feastPath}/scatter${look}`, { waitUntil: "domcontentloaded" });
           const { status, body: profile } = await readJson<{ address: Address }>(page, "/api/me");
           expect(status).toBe(200);
           expect(profile.address).toBe(accounts[i]!.address);
@@ -336,6 +357,10 @@ for (const kind of ["people", "options"] as const)
           await page.getByText("Result fingerprint", { exact: true }).click();
           await expect(page.locator(".results-fingerprint code")).toBeVisible();
           await expect(page.locator(".results-fingerprint code")).toHaveText(hash);
+          if (spirits)
+            await expect(page.locator(".results-row .garden-spirit")).toHaveCount(
+              expectedRows.length
+            );
           expect(await downloadResults(page)).toBe(csv);
           expect(await screen.states()).toContain("results");
           expect(await screen.lapses()).toEqual([]);
@@ -361,3 +386,4 @@ for (const kind of ["people", "options"] as const)
         for (const context of contexts) await context.close();
       }
     });
+  }

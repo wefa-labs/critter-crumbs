@@ -495,6 +495,7 @@ export function Scatter({
       <section ref={surface} className="scatter-surface">
         <Renderer runtime={runtime} settings={settings} surface={surface} announce={announce} />
         <GameScene
+          now={now}
           runtime={runtime}
           feast={feast}
           focus={focus}

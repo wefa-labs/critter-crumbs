@@ -1,11 +1,10 @@
 import { expect, test } from "playwright/test";
 
-/* Every build paints version 2 as Garden Spirits, and the development server keeps the October inked drawing at
-   ?critters=2 (ADR 0006). Both draw a portrait as Design System §5.7 asks: the name as text, an image when it stands
+/* These two explicit SVG looks keep the Design System §5.7 contract: the name as text, an image when it stands
    alone and hidden beside its name, two eyes, an authored top, asleep and delighted (§5.4). Ears are not counted: they
    belong to the critter, not the portrait (§5.2 draws some without), and Moss is now an earless moth. */
 for (const [look, search, garden] of [
-  ["Garden Spirits", "", true],
+  ["painted Garden Spirits", "?critters=garden", true],
   ["the October inked drawing", "?critters=2", false],
 ] as const)
   test(`the versioned painter draws safe named portraits, sleep and fed state as ${look}`, async ({

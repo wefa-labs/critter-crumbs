@@ -1,9 +1,10 @@
 import "../styles/burrows.css";
 import { useId, useRef, useState } from "react";
 import { ApiClientError } from "@critter-crumbs/core";
-import { copy, formatCopy } from "@critter-crumbs/shared";
+import { BURROW_HOMES, copy, formatCopy, type BurrowHome } from "@critter-crumbs/shared";
 import { GameIcon } from "../game/icons.js";
 import { useNotification } from "./announcements.js";
+import { BurrowSettings, BurrowSettingsLink, HomePicker } from "./burrow-settings.js";
 import { CrittersScreen } from "./burrow-critters.js";
 import { FeastCard, FeastRows } from "./burrow-feasts.js";
 import {
@@ -31,6 +32,7 @@ import {
 } from "./burrow-scenes.js";
 import {
   activeMembers,
+  burrowSky,
   feastsUnderWay,
   otherFeasts,
   sameAddress,
@@ -150,6 +152,7 @@ export function CreateBurrow({
   busy,
   onProfile,
 }: ScreenProps & { session: Session }) {
+  const [home, setHome] = useState<BurrowHome>(BURROW_HOMES[0]);
   const [name, setName] = useState(""),
     form = useId(),
     help = useId(),
@@ -161,6 +164,7 @@ export function CreateBurrow({
       back={goHome}
       viewer={viewerOf({ me, onProfile })}
       {...yourPlace(me, NEW_BURROW_SCENE)}
+      home={home}
       className="burrow-screen"
       actions={
         <>
@@ -178,7 +182,7 @@ export function CreateBurrow({
         onSubmit={(event) => {
           event.preventDefault();
           void run(async () => {
-            const result = await api.write("/api/burrows", "POST", { name });
+            const result = await api.write("/api/burrows", "POST", { name, home });
             await session.restore();
             navigate(`/burrows/${result.id}`);
           });
@@ -194,6 +198,7 @@ export function CreateBurrow({
             onChange={(event) => setName(event.target.value)}
           />
         </Field>
+        <HomePicker home={home} choose={setHome} disabled={busy} />
       </form>
       <p id={help} className="burrow-help">
         {copy["burrow.create.help"]}
@@ -207,7 +212,11 @@ export function CreateBurrow({
  * to 18 and 22), chosen by where the burrow and you stand: asked to join, just you so far, or the burrow with its feasts
  * and its critters. A burrow that does not know you, and a link that leads to none, have screens of their own.
  */
-export function Burrow({ id, ...screen }: ScreenProps & { id: string }) {
+export function Burrow({
+  id,
+  settings,
+  ...screen
+}: ScreenProps & { id: string; settings?: boolean }) {
   const now = useTrustedTime(screen.api),
     resource = useBurrow(screen.api, id, now);
   if (!resource.data)
@@ -217,6 +226,8 @@ export function Burrow({ id, ...screen }: ScreenProps & { id: string }) {
     you = members.find((member) => sameAddress(member.address, screen.me.address));
   if (you?.joinedAt === null)
     return <JoinBurrow view={view} refresh={resource.refresh} {...screen} />;
+  if (settings && you && sameAddress(view.createdBy, screen.me.address))
+    return <BurrowSettings view={view} {...screen} />;
   if (members.length === 1 && !view.feasts.length)
     return <FreshBurrow view={view} refresh={resource.refresh} {...screen} />;
   return <BurrowPage view={view} now={now ?? view.serverNow} {...screen} />;
@@ -254,6 +265,7 @@ function BurrowPage({ view, now, ...screen }: ScreenProps & { view: BurrowView; 
       back={goHome}
       viewer={viewerOf(screen)}
       painting={burrowPainting(view.feasts)}
+      {...burrowSky(view, now)}
       sheetHeight={anyFeasts ? BURROW_SHEETS.feasts : BURROW_SHEETS.quiet}
       className="burrow-screen"
       floor={<BurrowFloor view={view} you={screen.me.address} />}
@@ -272,6 +284,7 @@ function BurrowPage({ view, now, ...screen }: ScreenProps & { view: BurrowView; 
       {anyFeasts ? null : <NoFeasts id={view.id} primary />}
       {others.length ? <FeastRows feasts={others} now={now} /> : null}
       <CrittersCard view={view} />
+      <BurrowSettingsLink view={view} you={screen.me.address} />
       <div className="place-actions">
         <CopyLink id={view.id} run={screen.run} className="pill soft small" />
         {anyFeasts ? (
@@ -300,6 +313,7 @@ function FreshBurrow({
       back={goHome}
       viewer={viewerOf(screen)}
       {...yourPlace(screen.me, FRESH_BURROW_SCENE)}
+      home={view.home}
       className="burrow-screen"
     >
       <h2>{copy["burrow.empty.title"]}</h2>
@@ -313,6 +327,7 @@ function FreshBurrow({
         field={field}
       />
       <CopyLink id={view.id} run={screen.run} className="pill soft wide" />
+      <BurrowSettingsLink view={view} you={screen.me.address} />
       <NoFeasts id={view.id} primary={false} />
     </PlaceScreen>
   );
@@ -336,6 +351,7 @@ function JoinBurrow({
       back={goHome}
       viewer={viewerOf(screen)}
       painting={burrowPainting(view.feasts)}
+      {...burrowSky(view, view.serverNow)}
       sheetHeight={BURROW_SHEETS.join}
       className="burrow-screen"
       floor={<BurrowFloor view={view} you={screen.me.address} />}

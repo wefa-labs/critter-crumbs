@@ -6,6 +6,7 @@ import {
   type EasReader,
 } from "@critter-crumbs/core";
 import {
+  BURROW_HOMES,
   hex,
   integer,
   parseAddress,
@@ -62,6 +63,12 @@ export interface ApiDependencies {
   dev?: DevControls;
   resultReader?: EasReader;
 }
+function parseHome(value: unknown) {
+  const home = BURROW_HOMES.find((choice) => choice === value);
+  if (!home) throw new ValidationError("burrow.home.invalid");
+  return home;
+}
+
 export function createApi(deps: ApiDependencies): (request: ApiRequest) => Promise<ApiReply> {
   const store = createStore(deps.db),
     cookies = sessionCookies(deps.sessionSecret);
@@ -171,12 +178,21 @@ export function createApi(deps: ApiDependencies): (request: ApiRequest) => Promi
         return reply(200, { ...(await profiles.read(address)) });
       }
       if (path === "/api/burrows" && request.method === "POST") {
-        const name = text(record(request.body).name, 1, 60, "burrow.name.label", true),
-          id = randomUUID();
-        await store.createBurrow(id, name, address, deps.clock());
-        return reply(201, { id, name });
+        const input = record(request.body);
+        const name = text(input.name, 1, 60, "burrow.name.label", true);
+        const home = input.home === undefined ? undefined : parseHome(input.home);
+        const id = randomUUID();
+        await store.createBurrow(id, name, address, deps.clock(), home);
+        return reply(201, { id, name, home });
       }
       const burrowMatch = /^\/api\/burrows\/([^/]+)$/.exec(path);
+      if (burrowMatch && request.method === "PUT") {
+        const id = parseUuid(burrowMatch[1]);
+        return reply(
+          200,
+          await burrows.changeHome(id, address, parseHome(record(request.body).home))
+        );
+      }
       if (burrowMatch && request.method === "GET") {
         const burrow = await burrows.read(parseUuid(burrowMatch[1]), address);
         if (!burrow) throw new HttpError(403, "burrow.unknown.title");

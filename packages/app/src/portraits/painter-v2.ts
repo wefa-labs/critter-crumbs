@@ -2,7 +2,7 @@ import type { CritterV2 } from "@critter-crumbs/core";
 import { portraitMetrics } from "./metrics.js";
 import { palette } from "./colour.js";
 import { tokens } from "../styles/tokens.js";
-import { rememberPortrait, type PortraitOptions } from "./index.js";
+import { rememberPortrait, type PortraitOptions } from "./state.js";
 
 type Attributes = Record<string, string | number | null | undefined>;
 type Tone = { base: string; shadow: string; light: string; soft: string };

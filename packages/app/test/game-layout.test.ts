@@ -30,6 +30,27 @@ const critters = (n: number) =>
     extent: { top: 0.28, left: 0.2, right: 0.8, headY: 0.48, headRadius: 0.17 },
   }));
 describe("October circle layout", () => {
+  it("keeps feast piles below faces and inside the floor for the sculpted family", () => {
+    for (const viewport of [
+      { width: 375, height: 812 },
+      { width: 1280, height: 900 },
+    ]) {
+      const { scene, surface } = composeGame("feast", deviceOf(viewport.width));
+      const floor = layoutGame({
+        viewport,
+        scene,
+        surface,
+        critters: critters(8).map((c) => ({ ...c, count: 144 })),
+        focus: 0,
+        issued: 700,
+        wideStages: true,
+      });
+      for (const { pile, foot, stage } of floor.slots) {
+        expect(pile.y).toBeGreaterThan(foot.y - stage.height * 0.3);
+        expect(pile.x + pile.width).toBeLessThanOrEqual(floor.scene.width);
+      }
+    }
+  });
   it("places the focused critter on the reference desktop floor", () => {
     const layout = layoutGame({
       viewport: { width: 1280, height: 800 },

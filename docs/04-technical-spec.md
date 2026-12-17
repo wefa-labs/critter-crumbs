@@ -103,6 +103,7 @@ create table profiles (
 
 create table burrows (
   id             uuid primary key,
+  home           text check (home in ('water','earth','fire','air')),
   name           text not null check (char_length(name) between 1 and 60),
   created_by     text not null references profiles(address),
   created_at     timestamptz not null default now()
@@ -202,7 +203,7 @@ Rules the schema enforces: crumb bounds (P9), deadline order, the invalid privac
 
 A critter appearance is `{ generatorVersion, rendererVersion, variant }`; the address or option target ID supplies its seed input. The supported stored pairs are currently `1/1` and `2/2`. Migration `0009_critter_identity_versions.sql` backfills production profiles as `1/1`, preserving variants, reroll counts, locks and names. New profiles, including pre-added members, continue to default to `1/1`. These fields are authoritative stored metadata; the existing development art preview is not evidence of a persisted v2 selection.
 
-Profile responses from sign-in, `/me` and burrow membership include the versions. Ordinary `/me` edits reject version fields. No adoption operation or new-version selection allowance is enabled in this pass. Afolabi selected painted Garden Spirits, eight species, portraits first, and opt-in migration; finished art and its integration still require review (ADR 0005). Since 2 November every build draws Garden Spirits by default from the version 2 parameters of each address and variant, whatever version is stored; `?critters=1` draws version 1 (ADR 0006). Rendering stored versions and adoption remain open.
+Profile responses from sign-in, `/me` and burrow membership include the versions. Ordinary `/me` edits reject version fields. No adoption operation or new-version selection allowance is enabled in this pass. Afolabi selected painted Garden Spirits, eight species, portraits first, and opt-in migration; finished art and its integration still require review (ADR 0005). Every build draws Garden Spirits from the version 2 parameters of the address and variant, regardless of the stored version (ADR 0006). The 16 December decision makes the sculpted look the default. The painted look remains available with `?critters=garden` and version 1 with `?critters=1`. Rendering stored versions and adoption remain open.
 
 Feast `portraits` are ordered with targets and return `{ targetId, generatorVersion, rendererVersion, variant, source, capturedAt }`. During people-feast draft/gathering they use the current profile (`source: 'profile'`, `capturedAt: null`). The participant-freeze transaction also saves the appearance into each target (`source: 'freeze'`, server capture time); later profile changes do not rewrite that saved appearance. Cancellation captures people appearances too. Option appearances are saved at creation (`source: 'creation'`) and are independent of the creator's profile. Target IDs, positions, frozen participants and all tally/signature inputs retain their existing contracts.
 
@@ -367,8 +368,9 @@ All under `/api`, Vercel Functions on the Node runtime, JSON in and out, `server
 | `DELETE /session` | session | Clear the cookie (`Clear-Site-Data: "cookies"`) |
 | `GET /me` | session | Profile, burrows, ENS name |
 | `PUT /me` | session | Display name, 1 to 16 characters once trimmed; re-roll (`variant`, guarded by `rerolls_used ≤ 4`) |
-| `POST /burrows` | session | Create |
-| `GET /burrows/:id` | member | Members, feasts (phase computed), join state |
+| `POST /burrows` | session | Create with a name and optional `home` of `water`, `earth`, `fire` or `air`. Omission preserves the original scenery. |
+| `GET /burrows/:id` | member | Members, feasts (phase computed), join state and home. Both feast views include the burrow’s current home beside its name. |
+| `PUT /burrows/:id` | burrow creator, active member | Require `home` of `water`, `earth`, `fire` or `air`. Update only the shared home in the revision-guarded write. Return the burrow ID and saved home. Preview lighting stays on the device. |
 | `POST /burrows/:id/members` | member | Add by address (ENS resolved server-side) |
 | `POST /burrows/:id/join` | session | Join via link: succeeds only if pre-added (P2) |
 | `POST /burrows/:id/leave` | member | R16 |

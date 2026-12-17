@@ -1,3 +1,4 @@
+import type { BurrowHome } from "@critter-crumbs/shared";
 import { phaseAt } from "@critter-crumbs/core";
 import { getAddress } from "viem";
 import { feastClock, milliseconds } from "./feast-rows.js";
@@ -64,11 +65,12 @@ export function createBurrowTransactions(db: Database, clock: () => number) {
       removals: removals!,
     };
   }
+  type Plan<T> = { sql: string[]; result: T; home?: BurrowHome };
   type Choose<T> = (
     snapshot: BurrowSnapshot,
     now: number,
     bind: (value: unknown) => string
-  ) => { sql: string[]; result: T };
+  ) => Plan<T>;
   async function run<T>(id: string, choose?: Choose<T>): Promise<T | BurrowSnapshot> {
     for (let attempt = 0; attempt < 32; attempt++) {
       const snapshot = { ...(await readSnapshot(id)), now: clock() },
@@ -81,13 +83,14 @@ export function createBurrowTransactions(db: Database, clock: () => number) {
         freezes = pendingFreezes(snapshot, now, bind);
       const effects = freezes.length ? freezes : pendingCloses(snapshot, now, bind);
       if (!effects.length && !choose) return snapshot;
-      const plan = effects.length
+      const plan: Plan<T | undefined> = effects.length
         ? { sql: effects, result: undefined }
         : choose!(snapshot, now, bind);
+      const home = plan.home ? `, home=${bind(plan.home)}` : "";
       const [rows] = await db.batch([
         {
           text: `with gate as (
-        update burrows set revision=revision+1 where id=$1 and revision=$2 returning id
+        update burrows set revision=revision+1${home} where id=$1 and revision=$2 returning id
       )${plan.sql.map((text, index) => `, change_${index} as (${text})`).join("")}
       select count(*)::int as committed from gate`,
           values,
@@ -114,6 +117,7 @@ export function burrowView(snapshot: BurrowSnapshot, actor: string) {
     serverNow: snapshot.now,
     id: snapshot.burrow.id,
     name: snapshot.burrow.name,
+    home: snapshot.burrow.home,
     createdBy: getAddress(String(snapshot.burrow.created_by)),
     removals: snapshot.removals.map(removalFromRow),
     members: snapshot.members.map((row) => ({

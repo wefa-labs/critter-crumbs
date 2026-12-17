@@ -1,5 +1,5 @@
 import { getAddress } from "viem";
-import type { Address, CritterIdentity, Profile } from "@critter-crumbs/shared";
+import type { Address, BurrowHome, CritterIdentity, Profile } from "@critter-crumbs/shared";
 import type { Database, Row } from "./database.js";
 export const timestamp = (now: number) => new Date(now).toISOString();
 const milliseconds = (value: unknown) =>
@@ -100,13 +100,13 @@ export function createStore(db: Database) {
         [address]
       );
     },
-    async createBurrow(id: string, name: string, address: Address, now: number) {
+    async createBurrow(id: string, name: string, address: Address, now: number, home?: BurrowHome) {
       await db.batch([
         {
           text: `with created as (
-        insert into burrows (id,name,created_by,created_at) values ($1,$2,$3,$4) returning id
+        insert into burrows (id,name,created_by,created_at,home) values ($1,$2,$3,$4,$5) returning id
       ) insert into burrow_members (burrow_id,address,added_by,joined_at) select id,$3,$3,$4 from created`,
-          values: [id, name, address, timestamp(now)],
+          values: [id, name, address, timestamp(now), home ?? null],
         },
       ]);
     },

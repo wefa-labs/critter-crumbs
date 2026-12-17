@@ -49,3 +49,18 @@ test("one scatterer splitting evenly is a tie between the two it gave to; nobody
   expect(tie.ties).toContainEqual([feast.targets[0]!.id, feast.targets[3]!.id]);
   expect(fixtureOpened(fixtureFeast(8, "nobody"), "nobody").result.totalScattered).toBe(0);
 });
+
+test("the preview opens exactly the confirmed scatter and rejects unfinished handfuls", () => {
+  const feast = fixtureFeast(8, "feast");
+  const amounts = [3, 0, 0, 0, 0, 97, 0, 0];
+  const report = fixtureOpened(feast, "feast", amounts);
+  expect(report.givers.find((g) => g.attester === feast.createdBy)?.amounts).toEqual(amounts);
+  expect(report.result.totalScattered).toBe(700);
+  for (const invalid of [
+    amounts.slice(1),
+    referenceCast(8).scattering,
+    [0, 0, 100, 0, 0, 0, 0, 0],
+  ]) {
+    expect(() => fixtureOpened(feast, "feast", invalid)).toThrow();
+  }
+});

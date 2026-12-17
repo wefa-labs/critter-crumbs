@@ -83,10 +83,14 @@ test("your critter is one screen over the page it was opened from, with the sett
   await expect(profile.getByText("0x7E5F…5Bdf", { exact: true })).toBeVisible();
   await expect(profile.getByText("This one's yours.", { exact: true })).toBeVisible();
   await expect(profile.getByRole("button", { name: "Close" })).toHaveCount(0);
-  // the settings are switches; Simple view waits for critters with a 3D mesh (Design System D34)
-  await expect(profile.getByRole("switch")).toHaveCount(4);
-  for (const name of ["Sounds", "Music", "Still critters", "Dark mode"])
+  await expect(profile.getByRole("switch")).toHaveCount(5);
+  for (const name of ["Sounds", "Music", "Still critters", "Simple view", "Dark mode"])
     await expect(profile.getByRole("switch", { name, exact: true })).toBeVisible();
+  const simple = profile.getByRole("switch", { name: "Simple view", exact: true });
+  await simple.check();
+  expect(await page.evaluate(() => localStorage.getItem("cc.view.simple"))).toBe("1");
+  await simple.uncheck();
+  expect(await page.evaluate(() => localStorage.getItem("cc.view.simple"))).toBe("0");
   const still = profile.getByRole("switch", { name: "Still critters", exact: true });
   await still.check();
   expect(
