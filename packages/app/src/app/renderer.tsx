@@ -83,7 +83,7 @@ export function Renderer({
     const notice = policy.takeAnnouncement();
     if (notice) announce(copy[notice]);
   }, [state.notice, announce]);
-  /* the simple view's notice stands over the game's floor with the others' look (notices.tsx), only while some critter has a 3D mesh to fall back from (D7) */
+  /* the simple view's notice stands above the game's floor with the others' look (notices.tsx), only while some critter has a 3D mesh to fall back from (D7) */
   const noticed = !portraitsOnly(runtime) && !settings.simple && state.notice ? state.notice : null;
   useGameNotice(
     useMemo(

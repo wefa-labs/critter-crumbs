@@ -986,7 +986,7 @@ Simple view is a first-class mode, not an error page. It is the same app with th
 
 **Mid-session loss.** On `webglcontextlost` without restore, the canvas hides, portraits show (they were never removed from the DOM, only visually covered), `fallback.midSession` appears once as a polite notice, and every control keeps working because the controls never lived in the canvas. Scatter state is untouched.
 
-**On the game screens.** The notice lies over the top of the floor, outside the game's own layout, so nothing moves when it appears, and its retry is a quiet link. Both development and production builds use the sculpted renderer by default. Check context loss and retry on a normal game link and on the original version 1 path (`?critters=1`).
+**On the game screens.** The notice occupies a strip below the header. While offline, the offline band uses that space and the retry strip moves below the game. The circle fits the remaining floor so that every critter and the retry button stay reachable. Both development and production builds use the sculpted renderer by default. Check context loss and retry on a normal game link and on the original version 1 path (`?critters=1`).
 
 | Aspect | 3D | Simple view |
 |---|---|---|

@@ -91,6 +91,7 @@ export function GameFrame({
           {when}
         </span>
       </ScreenHeader>
+      <ScreenNotices game className="game-notices" />
       <div className="game-content">{children}</div>
     </div>
   );
@@ -486,7 +487,6 @@ export function GameScene({
             <div className="scene-feast-light" aria-hidden="true" />
           </>
         )}
-        <ScreenNotices game className="game-notices" />
         {layout.slots.map((slot) => (
           <div
             key={slot.index}

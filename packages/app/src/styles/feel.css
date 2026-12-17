@@ -28,8 +28,7 @@
 }
 
 /* ------------------------------------------------------------------ the standing notices (app/notices.tsx), stacked as
-   the flow page stacks them (SCREENS.notices): at the head of a screen's sheet, or over the top of the game's floor,
-   where the simple view's notice has always lain clear of the game's row */
+   at the head of a sheet or between the game header and the floor, clear of the circle's hit targets */
 .screen-notices {
   display: grid;
   gap: 10px;
@@ -40,15 +39,26 @@
   justify-items: start;
 }
 .game-notices {
-  position: absolute;
-  top: 8px;
-  left: 16px;
-  z-index: 2700;
-  width: min(calc(100% - 32px), 22.5rem);
+  flex: none;
+  background: var(--cc-bg);
+  border-bottom: var(--cc-border);
+}
+#root:has(> .offline-band) .game-notices {
+  order: 1;
+  border-bottom: 0;
+  border-top: var(--cc-border);
 }
 .game-notices .sheet-notice {
-  background: var(--cc-bg);
-  box-shadow: var(--cc-shadow-1);
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  background: transparent;
+  padding: 4px 14px;
+  align-items: center;
+}
+.game-notices .sheet-notice > span {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
 }
 
 /* ------------------------------------------------------------------ offline (flow page, SCREENS.offline): the ink band
