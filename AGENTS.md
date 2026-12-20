@@ -102,7 +102,7 @@ Do not create an aggregate hierarchy or a second rule registry merely to adopt D
 
 ## Skills (any agent)
 
-All skills live in `.agents/skills/`, the folder Codex reads; Claude Code reads it through the `.claude/skills` link, and `CLAUDE.md` is a link to this file. Five come from the shared agent kit (`dev-surfaces/agents/kit/skills`) and read `.agents/adapter.md` for this repository's commands and rules. Eight come from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, licence copied alongside). One skill per job:
+All skills live in `.agents/skills/`, the folder Codex reads; Claude Code reads it through the `.claude/skills` link, and `CLAUDE.md` is a link to this file. Five come from the shared agent kit (`dev-surfaces/agents/kit/skills`) and read `.agents/adapter.md` for this repository's commands and rules. Six come from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, licence copied alongside). One skill per job:
 
 | Skill | Use it when | Claude | Codex |
 |---|---|---|---|
@@ -117,8 +117,8 @@ All skills live in `.agents/skills/`, the folder Codex reads; Claude Code reads 
 | `implement` | Writing one ticket's code end to end (TDD, type-check, suite); `review` and `ship` take it from there | `/implement` | `$implement` |
 | `domain-modeling` | Any time a term is fuzzy or new; it edits `CONTEXT.md` and proposes ADRs | model-invoked | model-invoked |
 | `wait-what` | A message you do not understand; re-pitched in the glossary's words | `/wait-what` | `$wait-what` |
-| `handoff` | Ending a session with work in flight | `/handoff` | `$handoff` |
-| `git-guardrails-claude-code` | Changing the git guardrail. It is installed for both tools: `.claude/settings.json` and `.codex/hooks.json` run `.claude/hooks/block-dangerous-git.sh`, and `.claude/hooks/test-guardrail.sh` (run by `bun run test`) proves both block the cases in `guardrail-cases.txt` | n/a | n/a |
+
+**Git guardrail:** it is installed for both tools. `.claude/settings.json` and `.codex/hooks.json` run `.claude/hooks/block-dangerous-git.sh`, and `.claude/hooks/test-guardrail.sh` (run by `bun run test`) proves both block the cases in `guardrail-cases.txt`. Add a case there with any change to the hook.
 
 **Configuration the skills expect:** glossary `CONTEXT.md` (glossary only, no implementation detail) · ADRs in `docs/adr/` (one paragraph each, numbered) · specs in `docs/` · tracker: none an agent writes to without asking. afo tracks Critter Crumbs in a Linear workspace agents here cannot reach, so they file nothing in Linear (`docs/decisions.md`, 2026-11-21); GitHub issues on `wefa-labs/critter-crumbs` hold the older history; the local fallback is `.scratch/<feature>/issues/` (ignored by git) · decisions that are not ADRs go in `docs/decisions.md` · this repository's commands and rules for the kit skills: `.agents/adapter.md`.
 
