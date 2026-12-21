@@ -20,6 +20,14 @@ test("the production build and Vercel routes expose only the three public pages 
   const origin = "https://crittercrumbs.app";
   const publicPaths = ["/", "/how-it-works", "/how-it-works/why"];
   const scripts = result.output.filter((file) => file.type === "chunk");
+  // A late icon import can be cancelled when WebKit navigates away from Connect.
+  const picker = scripts.find((file) =>
+    Object.keys(file.modules).some((id) => id.endsWith("/app/walletconnect-runtime.ts"))
+  );
+  assert.ok(
+    picker && Object.keys(picker.modules).some((id) => id.endsWith("/icons/PhWallet.mjs")),
+    "Connect must contain its fallback icon"
+  );
   for (const path of publicPaths) {
     const destination = path === "/" ? "/index.html" : rewrite(path);
     const page = html.get(destination?.slice(1));

@@ -2,35 +2,59 @@ import { test, expect } from "playwright/test";
 import { connectLocal } from "./session.js";
 import { watchGameScreen } from "./watch.js";
 
-/* Desktop keeps the statement in the side panel, so arriving through the statements must not leave the screen in a
-   reading state that hides the saved scatter (found recording the desktop demo, 2026-10-07). */
-test("arriving through the statements on desktop, a saved scatter still says Scattered.", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const seed = await page.request.post("/api/dev/seed", {
-    data: { kind: "people", phase: "scattering" },
-  });
-  expect(seed.ok()).toBe(true);
-  const { feasts } = await seed.json(),
-    feast = feasts[0];
-  // Connect on the read route itself: a reload would drop the in-memory signer (tests/e2e/reconnect.spec.ts).
-  await page.goto(`/feasts/${feast.id}/read`);
-  await connectLocal(page, 1);
-  await expect(page.locator(".panel-statement")).toBeVisible();
-  if ((await page.locator(".focus-count input").count()) === 0)
-    await page.locator(".dock-turn").last().click();
-  const field = page.locator(".focus-count input");
-  await field.fill("100");
-  await field.press("Enter");
-  await page.getByRole("button", { name: "Scatter These", exact: true }).click();
-  await page
-    .getByRole("dialog", { name: "Confirm your scatter" })
-    .getByRole("button", { name: "Scatter These", exact: true })
-    .click();
-  await expect(page.locator(".dock-scattered")).toBeFocused();
-  await expect(page.locator(".game-toast")).toHaveText("Your scatter is in.");
-});
+for (const width of [375, 1280]) {
+  test(
+    "a saved scatter stays confirmed with the statement open at " + width + "px",
+    async ({ page }, testInfo) => {
+      test.setTimeout(90000);
+      const phone = width === 375;
+      await page.setViewportSize({ width, height: phone ? 812 : 900 });
+      const seed = await page.request.post("/api/dev/seed", {
+        data: { kind: "people", phase: "scattering" },
+      });
+      expect(seed.ok()).toBe(true);
+      const { feasts } = await seed.json(),
+        feast = feasts[0];
+      // Connect on the read route itself: a reload would drop the in-memory signer (tests/e2e/reconnect.spec.ts).
+      await page.goto(`/feasts/${feast.id}/read`);
+      await connectLocal(page, 1);
+      const statement = page.locator(phone ? ".phone-statement" : ".panel-statement");
+      await expect(statement).toBeVisible();
+      const field = page.locator(".focus-count input");
+      const next = page.locator(".dock-turn").last();
+      if (!(await field.count())) await next.click();
+      const submit = page.getByRole("button", { name: "Scatter These", exact: true });
+      async function give(amount: string) {
+        await field.fill(amount);
+        await field.press("Enter");
+      }
+      async function save() {
+        await submit.click();
+        const accepted = page.waitForResponse(
+          (r) => r.url().endsWith("/ballots") && r.request().method() === "POST"
+        );
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: "Scatter These", exact: true })
+          .click();
+        expect((await accepted).status()).toBe(200);
+        await expect(page.locator(".dock-scattered")).toBeFocused();
+        await expect(submit).toHaveCount(0);
+        await expect(statement).toBeVisible();
+        await expect(page.locator(".game-toast")).toHaveText("Your scatter is in.");
+      }
+      await give("100");
+      await save();
+      await page.screenshot({ path: testInfo.outputPath("saved-" + width + "-light.png") });
+      await give("75");
+      await expect(page.locator(".crumbs-left-count")).toHaveText("25");
+      await next.click();
+      if (!(await field.count())) await next.click();
+      await give("25");
+      await save();
+    }
+  );
+}
 
 /* Start reading on the reveal opens the first statement (flow pages 34 and 35), and Back returns to the reveal. Each
    screen stays on the page until the next is ready to draw. The feast's page was once built afresh for each of its

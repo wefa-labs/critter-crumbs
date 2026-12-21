@@ -11,6 +11,8 @@ for (const [look, search, garden] of [
     page,
   }) => {
     await page.goto(`/${search}`);
+    // The launcher installs its selected painter asynchronously before the first portrait.
+    await expect(page.locator(".launch-scene .floor-critter svg").first()).toBeVisible();
     const result = await page.evaluate(async () => {
       const painterPath = "/src/portraits/painter.ts";
       const generatorPath = "/src/game/pipeline.ts";

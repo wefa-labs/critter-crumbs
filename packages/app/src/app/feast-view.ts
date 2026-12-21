@@ -104,17 +104,18 @@ export function gameView(input: GameViewInput) {
         : (input.failure ??
           (input.reveal
             ? "reveal"
-            : input.reading
-              ? "reading"
-              : input.receipt && !input.dirty
-                ? "scattered"
+            : input.receipt && !input.dirty
+              ? "scattered"
+              : input.reading
+                ? "reading"
                 : input.remaining === 0
                   ? "done"
                   : "scatter"));
   return {
     state,
     editable,
-    reading: state === "reading",
+    // Reading can continue while the dock confirms the latest saved scatter.
+    reading: state === "reading" || (state === "scattered" && !!input.reading),
     results: isResultState(state),
     remaining: input.remaining,
   };
