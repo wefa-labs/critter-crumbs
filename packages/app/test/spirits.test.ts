@@ -20,7 +20,7 @@ test("the three fox rerolls from the portrait gallery stay distinct and reproduc
   expect(new Set(foxes.map(portraitPath)).size).toBe(3);
   expect(appearanceFor(generate2(address, 0))).toEqual(foxes[0]);
   expect(appearanceFor(generate2(address, 3)).species).toBe("phoenix");
-  expect(portraitPath(foxes[0]!)).toBe("/scenes/spirits/1/fox-02.webp");
+  expect(portraitPath(foxes[0]!)).toBe("/scenes/spirits/2/fox-02.webp");
 });
 
 test("each of the 96 coats has one paired WebP, with both eye states at the same size", () => {

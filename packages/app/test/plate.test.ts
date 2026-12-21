@@ -148,7 +148,7 @@ describe("the scene manifest", () => {
   });
 
   it("refuses a plate that does not say its shape or where its wall ends", () => {
-    const image = "/scenes/window-plate-phone.webp";
+    const image = "/scenes/harvest-phone.webp";
     expect(() =>
       validateScenes(plate({ image, kind: "plate", aspect: 0.5, wallFoot: 0.16 }))
     ).not.toThrow();
@@ -180,14 +180,14 @@ describe("the scene manifest", () => {
     const manifest = shipped();
     validateScenes(manifest);
     const repeated = [...manifest, manifest[0]!];
-    expect(otherPlateImages(repeated, false, "/scenes/window-plate-phone.webp")).toEqual([
-      "/scenes/dusk-plate-phone.webp",
+    expect(otherPlateImages(repeated, false, "/scenes/harvest-phone.webp")).toEqual([
+      "/scenes/moonlit-phone.webp",
     ]);
-    expect(otherPlateImages(repeated, true, "/scenes/window-plate-desktop.webp")).toEqual([
-      "/scenes/dusk-plate-desktop.webp",
+    expect(otherPlateImages(repeated, true, "/scenes/harvest-desktop.webp")).toEqual([
+      "/scenes/moonlit-desktop.webp",
     ]);
-    expect(otherPlateImages(repeated, false, "/scenes/dusk-plate-phone.webp")).toEqual([
-      "/scenes/window-plate-phone.webp",
+    expect(otherPlateImages(repeated, false, "/scenes/moonlit-phone.webp")).toEqual([
+      "/scenes/harvest-phone.webp",
     ]);
   });
 

@@ -2,11 +2,6 @@
    cards, rows and chips (docs/explorations/app-screens: .card, .feastcard, .rows, .row, .chip, .zz). The burrows chunk
    imports it, so it arrives with them and then stays for every screen: its own classes start with burrow-. */
 
-/* the burrow's entrance: home, a new burrow, and a burrow before its first feast (flow page: paint 'entrance', pos center 82%) */
-.scene-paint[data-painting="entrance"] {
-  background-image: url(/scenes/entrance.webp);
-  background-position: center 82%;
-}
 /* a sleeper's z, over its head */
 .burrow-z {
   position: absolute;

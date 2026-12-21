@@ -368,7 +368,7 @@ All under `/api`, Vercel Functions on the Node runtime, JSON in and out, `server
 | `DELETE /session` | session | Clear the cookie (`Clear-Site-Data: "cookies"`) |
 | `GET /me` | session | Profile, burrows, ENS name |
 | `PUT /me` | session | Display name, 1 to 16 characters once trimmed; re-roll (`variant`, guarded by `rerolls_used ≤ 4`) |
-| `POST /burrows` | session | Create with a name and optional `home` of `water`, `earth`, `fire` or `air`. Omission preserves the original scenery. |
+| `POST /burrows` | session | Create with a name and optional `home` of `water`, `earth`, `fire` or `air`. Omission leaves the choice unset and displays neutral WEFA scenery. |
 | `GET /burrows/:id` | member | Members, feasts (phase computed), join state and home. Both feast views include the burrow’s current home beside its name. |
 | `PUT /burrows/:id` | burrow creator, active member | Require `home` of `water`, `earth`, `fire` or `air`. Update only the shared home in the revision-guarded write. Return the burrow ID and saved home. Preview lighting stays on the device. |
 | `POST /burrows/:id/members` | member | Add by address (ENS resolved server-side) |

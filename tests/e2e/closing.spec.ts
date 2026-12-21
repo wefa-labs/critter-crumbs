@@ -29,12 +29,12 @@ function watchPaintings(page: Page) {
     if (path.startsWith("/scenes/")) requested.push(path);
   });
   return async () => {
-    await expect.poll(() => requested.includes("/scenes/dusk-plate-phone.webp")).toBe(true);
-    expect(requested).toContain("/scenes/window-plate-phone.webp");
-    expect(requested.indexOf("/scenes/window-plate-phone.webp")).toBeLessThan(
-      requested.indexOf("/scenes/dusk-plate-phone.webp")
+    await expect.poll(() => requested.includes("/scenes/moonlit-phone.webp")).toBe(true);
+    expect(requested).toContain("/scenes/harvest-phone.webp");
+    expect(requested.indexOf("/scenes/harvest-phone.webp")).toBeLessThan(
+      requested.indexOf("/scenes/moonlit-phone.webp")
     );
-    expect(requested).not.toContain("/scenes/dusk-plate-desktop.webp");
+    expect(requested).not.toContain("/scenes/moonlit-desktop.webp");
   };
 }
 

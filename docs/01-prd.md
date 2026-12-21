@@ -166,7 +166,7 @@ A critter exists for every added address from the moment it is added, with the d
 
 ### F3 — The burrow
 
-When creating a burrow, name it and choose Water, Earth, Fire or Air as its elemental home. The creator can preview each home before saving. All members share the same home across feasts. Existing burrows keep their original scenery until the creator saves a choice. Add critters by address or ENS. Members join via link — no approval queue. Any member can add further members. A member can belong to any number of burrows; the home screen lists them (F10).
+When creating a burrow, name it and choose Water, Earth, Fire or Air as its elemental home. The creator can preview each home before saving. All members share the same home across feasts. Burrows without a choice use neutral WEFA scenery until the creator saves an element. Add critters by address or ENS. Members join via link — no approval queue. Any member can add further members. A member can belong to any number of burrows; the home screen lists them (F10).
 
 **Proposal P2 — who the link admits.** The join link admits only addresses already added to the burrow. An unknown address sees the burrow's name and a line saying it doesn't know them, and to ask a member to add them (this is the "not in the burrow" edge state). If instead anyone holding the link may join, say so and the Technical Spec adjusts.
 

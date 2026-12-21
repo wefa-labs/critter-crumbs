@@ -17,7 +17,7 @@ test("the addresses on the meeting floor show their individual coats before WebG
     nodes.map((svg) => svg.querySelector("image")!.getAttribute("href"))
   );
   expect(new Set(paths).size).toBeGreaterThan(8);
-  expect(paths.every((path) => path?.startsWith("/scenes/spirits/1/"))).toBe(true);
+  expect(paths.every((path) => path?.startsWith("/scenes/spirits/2/"))).toBe(true);
 });
 
 test("loss and retry keep all poses and the scatter on the Scattering floor", async ({ page }) => {
@@ -121,7 +121,7 @@ test("A missing paired portrait still wakes and grows in Simple view with reduce
 }) => {
   await page.addInitScript(() => localStorage.setItem("cc.view.simple", "1"));
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/scenes/spirits/1/*.webp", (route) => route.abort());
+  await page.route("**/scenes/spirits/2/*.webp", (route) => route.abort());
   await page.goto("/__preview/portraits");
   const first = page
     .locator(".critter-grid .stage > .garden-spirit:not(.portrait-fade) .garden")
@@ -135,4 +135,39 @@ test("A missing paired portrait still wakes and grows in Simple view with reduce
   await expect
     .poll(() => first.locator(".portrait__figure").evaluate((n) => getComputedStyle(n).transform))
     .toContain("1.2275");
+});
+
+test("every spirit coat keeps its species color awake and asleep", async ({ page }) => {
+  await page.goto("/");
+  const faded = await page.evaluate(async () => {
+    const path = "/src/spirits/appearance.ts";
+    const { designs, patterns, portraitPath } = await import(path);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 88;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    const faded: string[] = [];
+    for (const species of Object.keys(designs)) {
+      for (const pattern of patterns(species)) {
+        const img = new Image();
+        img.src = portraitPath(pattern);
+        await img.decode();
+        for (const y of [0, 352]) {
+          ctx.clearRect(0, 0, 88, 88);
+          ctx.drawImage(img, 0, y, 352, 352, 0, 0, 88, 88);
+          const { data } = ctx.getImageData(0, 0, 88, 88);
+          let opaque = 0,
+            colorful = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3]! < 240) continue;
+            opaque++;
+            const rgb = [data[i]!, data[i + 1]!, data[i + 2]!];
+            if (Math.max(...rgb) - Math.min(...rgb) > 44) colorful++;
+          }
+          if (!opaque || colorful / opaque < 0.18) faded.push(img.src + " at " + y);
+        }
+      }
+    }
+    return faded;
+  });
+  expect(faded).toEqual([]);
 });

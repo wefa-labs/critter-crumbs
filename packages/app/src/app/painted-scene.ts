@@ -151,14 +151,14 @@ export const SETUP_SCENE: {
 } = {
   painting: "window",
   sheetHeight: 610,
-  you: { x: 50, y: 98, size: 70 },
+  you: { x: 50, y: 91, size: 104 },
   beside: [
-    { x: 32, y: 96, size: 64, face: "right" },
-    { x: 68, y: 96, size: 64, face: "left" },
+    { x: 23, y: 87, size: 92, face: "right" },
+    { x: 77, y: 87, size: 92, face: "left" },
   ],
   pair: [
-    { x: 40, y: 97, size: 70, face: "right" },
-    { x: 60, y: 97, size: 70, face: "left" },
+    { x: 32, y: 90, size: 114, face: "right" },
+    { x: 68, y: 90, size: 114, face: "left" },
   ],
 };
 

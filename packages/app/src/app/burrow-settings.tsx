@@ -48,7 +48,9 @@ export function BurrowSettingsLink({ view, you }: { view: BurrowView; you: strin
         src={
           view.home
             ? `/scenes/homes/${view.home}-preview.webp`
-            : `/scenes/${burrowPainting(view.feasts)}.webp`
+            : burrowPainting(view.feasts) === "entrance"
+              ? "/scenes/canopy.webp"
+              : "/scenes/harvest-desktop.webp"
         }
         alt=""
       />

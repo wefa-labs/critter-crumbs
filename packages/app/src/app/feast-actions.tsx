@@ -124,7 +124,7 @@ export function FeastActions({
               className="opening-scene"
               aria-hidden="true"
               style={{
-                backgroundImage: `url(${feast.home ? homePainting(feast.home, "day").desktop : "/scenes/window.webp"})`,
+                backgroundImage: `url(${feast.home ? homePainting(feast.home, "day").desktop : "/scenes/harvest-desktop.webp"})`,
               }}
             >
               <PortraitImage

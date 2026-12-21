@@ -16,26 +16,26 @@ export interface YourPlace {
 /** Home: your critter at the burrow's entrance, over your burrows. */
 export const HOME_SCENE: YourPlace = {
   painting: "entrance",
-  critter: { x: 50, y: 92, size: 116, face: null },
+  critter: { x: 50, y: 89, size: 162, face: null },
   sheetHeight: 470,
 };
 /** No burrows yet: your critter larger and asleep, with a "z" over its head, over the one action. A link to no burrow shows the same. */
 export const ASLEEP_SCENE: YourPlace & { z: Standing } = {
   painting: "entrance",
-  critter: { x: 50, y: 92, size: 130, face: null },
+  critter: { x: 50, y: 89, size: 180, face: null },
   sheetHeight: 250,
   z: { x: 57, y: 46, size: 22 },
 };
 /** Start a burrow: your critter off to the left, turned to the field. */
 export const NEW_BURROW_SCENE: YourPlace = {
   painting: "entrance",
-  critter: { x: 40, y: 92, size: 110, face: "right" },
+  critter: { x: 45, y: 88, size: 152, face: "right" },
   sheetHeight: 464,
 };
 /** A burrow just made, with only you in it: you at its entrance, over the add field. */
 export const FRESH_BURROW_SCENE: YourPlace = {
   painting: "entrance",
-  critter: { x: 44, y: 93, size: 110, face: "right" },
+  critter: { x: 46, y: 87, size: 150, face: "right" },
   sheetHeight: 540,
 };
 /** A burrow that does not know you yet: you at its entrance, over your address to send. */
@@ -78,7 +78,7 @@ export function burrowFloor(n: number): FloorSpot[] {
     x < middle - 1 ? "right" : x > middle + 1 ? "left" : null;
   const spots: FloorSpot[] = [];
   if (n <= ONE_ROW) {
-    const spread = Math.min(84, 21 * (n - 1));
+    const spread = n <= 3 ? (n - 1) * 32 : Math.min(84, 21 * (n - 1));
     for (let index = 0; index < n; index++) {
       const x = n === 1 ? 50 : 50 - spread / 2 + (index * spread) / (n - 1),
         near = index % 2 === 1;
@@ -86,7 +86,7 @@ export function burrowFloor(n: number): FloorSpot[] {
         index,
         x,
         y: near ? 90 : 80,
-        size: near ? 80 : 74,
+        size: n <= 2 ? (near ? 132 : 120) : n === 3 ? (near ? 112 : 102) : near ? 80 : 74,
         face: n === 1 ? null : index < n / 2 ? "right" : "left",
       });
     }

@@ -469,11 +469,19 @@ void main(){
     if(coatIndex==1){
       c=mix(c, c*vec3(1.02,1.25,.92)+vec3(.052,.06,.012),.78);
     }else if(coatIndex==2){
-      float grey=dot(c,vec3(.29,.59,.12));
-      c=mix(c,vec3(grey*.92,grey,grey*1.095)+vec3(.06,.07,.13),.86);
+      // Twilight coats deepen the species hue instead of losing it in a grey wash.
+      vec3 tint = vec3(1.14,.71,.88);
+      if(species==1) tint=vec3(1.04,.8,.58);
+      if(species==2) tint=vec3(.54,1.13,1.1);
+      if(species==3 || species==4) tint=vec3(.63,.78,1.18);
+      if(species==6 || species==7) tint=vec3(.91,.67,1.15);
+      c*=mix(vec3(1.),tint,.48+.52*fur);
     }else if(coatIndex==3){
       c*=mix(vec3(.95,.83,.91),vec3(.68,.44,.66),fur);
     }
+    // Keep a light coat legible in a small portrait, especially the pale lamb.
+    float value=dot(c,vec3(.29,.59,.12));
+    c=mix(vec3(value),c,species==7 ? 1.38 : 1.12);
     if(kind==1 || kind==6){
       float freckles=spot(vec2((x-124.)/10.,(y-404.)/8.))+spot(vec2((x-145.)/6.,(y-413.)/6.));
       if(blaze==1) c+=.41*glow*freckles*front;

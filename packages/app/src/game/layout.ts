@@ -208,7 +208,14 @@ export function layoutGame(input: LayoutInput) {
     crowded = !desktop && n > 6;
   /* a sheet sits over the floor; the circle stands on what is left of it, as on the flow page */
   const geo = geometry(W, gathered ? H - DOCK_HEIGHT : H - dockH, n, desktop, input.scene.grown);
-  const sky = input.elemental ? (desktop ? 0.41 : 0.25) : 0;
+  // A small group has room for wider silhouettes. Leave the crowded and short-phone layouts alone.
+  const spacious = input.wideStages && n <= 4 && W >= 360 && H - dockH >= 490;
+  if (spacious) {
+    geo.back *= 1.26;
+    geo.front *= 1.26;
+    geo.focusSize *= 1.16;
+  }
+  const sky = input.elemental || spacious ? (desktop ? 0.41 : 0.25) : 0;
   if (sky && input.surface.kind === "dock") {
     const lift = Math.max(0, (H - dockH) * sky - (geo.cy - geo.ry)) / 2;
     geo.cy += lift;
@@ -216,7 +223,7 @@ export function layoutGame(input: LayoutInput) {
   }
   // Leave room for outstretched wings and hands at the edges of the canvas.
   const wideStages = input.wideStages && n <= 10;
-  if (wideStages) geo.rx = W * (desktop ? 0.393 : 0.328);
+  if (wideStages) geo.rx = W * (desktop ? 0.393 : spacious ? 0.3 : 0.328);
   const dock: Rect = { x: 0, y: H - dockH, width: W, height: dockH };
   /* over a sheet there is no critter in focus: the flow page stands the circle in a plain ring (circle()), on a floor
      that runs 24 px under the sheet's rounded top on the phone, the critters 1.5 times larger on desktop */
@@ -314,7 +321,7 @@ export function layoutGame(input: LayoutInput) {
       const angle = ((90 - (slot * 360) / n) * Math.PI) / 180,
         sin = Math.sin(angle),
         cos = Math.cos(angle);
-      ringSize = 66 + (32 * (sin + 1)) / 2;
+      ringSize = (66 + (32 * (sin + 1)) / 2) * (spacious ? 1.12 : 1);
       if (wideStages && input.scene.grown) {
         const room = H - dockH;
         x = W * (0.5 + 0.333 * cos);

@@ -23,13 +23,13 @@ describe("your critter on home and before a burrow", () => {
       place(HOME_SCENE.critter),
       HOME_SCENE.critter.face,
       HOME_SCENE.sheetHeight,
-    ]).toEqual(["entrance", [50, 92, 116], null, 470]);
+    ]).toEqual(["entrance", [50, 89, 162], null, 470]);
     expect([
       ASLEEP_SCENE.painting,
       place(ASLEEP_SCENE.critter),
       ASLEEP_SCENE.sheetHeight,
       place(ASLEEP_SCENE.z),
-    ]).toEqual(["entrance", [50, 92, 130], 250, [57, 46, 22]]);
+    ]).toEqual(["entrance", [50, 89, 180], 250, [57, 46, 22]]);
   });
 
   it("turns to the field when a burrow is started, the add field in a burrow of one, and the address in one that does not know you", () => {
@@ -37,12 +37,12 @@ describe("your critter on home and before a burrow", () => {
       place(NEW_BURROW_SCENE.critter),
       NEW_BURROW_SCENE.critter.face,
       NEW_BURROW_SCENE.sheetHeight,
-    ]).toEqual([[40, 92, 110], "right", 464]);
+    ]).toEqual([[45, 88, 152], "right", 464]);
     expect([
       place(FRESH_BURROW_SCENE.critter),
       FRESH_BURROW_SCENE.critter.face,
       FRESH_BURROW_SCENE.sheetHeight,
-    ]).toEqual([[44, 93, 110], "right", 540]);
+    ]).toEqual([[46, 87, 150], "right", 540]);
     expect([
       place(UNKNOWN_BURROW_SCENE.critter),
       UNKNOWN_BURROW_SCENE.critter.face,
@@ -79,6 +79,11 @@ describe("a burrow's own screens", () => {
 });
 
 describe("the burrow's critters on its floor", () => {
+  it("gives a pair more room and larger faces than a crowded burrow", () => {
+    const pair = burrowFloor(2);
+    expect(pair[1]!.x - pair[0]!.x).toBeGreaterThan(30);
+    expect(Math.min(...pair.map((s) => s.size))).toBeGreaterThan(110);
+  });
   const seats = (n: number) => burrowFloor(n).sort((a, b) => a.index - b.index);
 
   it("stands five in one staggered row across the floor, as row() places a burrow with no feasts yet", () => {
