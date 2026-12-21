@@ -31,11 +31,12 @@ const fromTheBack = (spots: RowSpot[]) => spots.sort((a, b) => a.y - b.y);
  * short for the invite's ring, whose front critters would stand over the ones behind them.
  */
 export function gatheringRow(n: number): RowSpot[] {
-  const scale = crowdScale(n, ROOMY_PEOPLE);
+  const scale = n <= 3 ? 1.7 : n === 4 ? 1.36 : crowdScale(n, ROOMY_PEOPLE);
+  const inset = n <= 3 ? 17 : n === 4 ? 13 : 8;
   return fromTheBack(
     Array.from({ length: n }, (_, index) => ({
       index,
-      x: 8 + (index * 84) / Math.max(1, n - 1),
+      x: inset + (index * (100 - 2 * inset)) / Math.max(1, n - 1),
       y: 72 + (index % 2 ? 10 : 0),
       size: (58 + (index % 2 ? 6 : 0)) * scale,
       face: index < n / 2 ? "right" : "left",
@@ -45,11 +46,11 @@ export function gatheringRow(n: number): RowSpot[] {
 
 /** An options feast while gathering (optionCritters()): each option's critter across the front of the floor, alternately set back. */
 export function optionsRow(n: number): RowSpot[] {
-  const scale = crowdScale(n, ROOMY_OPTIONS);
+  const scale = n <= 2 ? 1.6 : n === 3 ? 1.38 : crowdScale(n, ROOMY_OPTIONS);
   return fromTheBack(
     Array.from({ length: n }, (_, index) => ({
       index,
-      x: 16 + (index * 67.8) / Math.max(1, n - 1),
+      x: n === 1 ? 50 : n === 2 ? 30 + 40 * index : 16 + (index * 67.8) / (n - 1),
       y: 86 - (index % 2) * 8,
       size: (78 - (index % 2) * 8) * scale,
       face: index < n / 2 ? "right" : "left",
@@ -72,10 +73,10 @@ export const DRAFT_SCENE: {
 } = {
   painting: "window",
   sheetHeight: 610,
-  viewer: { x: 50, y: 98, size: 70, face: null },
+  viewer: { x: 50, y: 91, size: 104, face: null },
   beside: [
-    { x: 32, y: 96, size: 64, face: "right" },
-    { x: 68, y: 96, size: 64, face: "left" },
+    { x: 23, y: 87, size: 92, face: "right" },
+    { x: 77, y: 87, size: 92, face: "left" },
   ],
 };
 

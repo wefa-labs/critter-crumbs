@@ -65,6 +65,15 @@ describe("gathering for people", () => {
   });
 });
 
+it("small gatherings use their floor while keeping the outside critters in frame", () => {
+  for (const row of [optionsRow(3), gatheringRow(3)]) {
+    for (const spot of row) {
+      expect(spot.size).toBeGreaterThanOrEqual(90);
+      expect(Math.min(spot.x, 100 - spot.x) * 3.75).toBeGreaterThanOrEqual(spot.size / 2);
+    }
+  }
+});
+
 describe("gathering for options", () => {
   it("stands four options across the front of the floor, alternately set back", () => {
     const spots = byIndex(optionsRow(4));
@@ -86,10 +95,10 @@ describe("gathering for options", () => {
 describe("the pages around gathering", () => {
   it("stands your critter between two of the feast’s on the draft’s strip of floor, over a sheet 610 px tall", () => {
     expect(DRAFT_SCENE.sheetHeight).toBe(610);
-    expect([place(DRAFT_SCENE.viewer), DRAFT_SCENE.viewer.face]).toEqual([[50, 98, 70], null]);
+    expect([place(DRAFT_SCENE.viewer), DRAFT_SCENE.viewer.face]).toEqual([[50, 91, 104], null]);
     expect(DRAFT_SCENE.beside.map((spot) => [place(spot), spot.face])).toEqual([
-      [[32, 96, 64], "right"],
-      [[68, 96, 64], "left"],
+      [[23, 87, 92], "right"],
+      [[77, 87, 92], "left"],
     ]);
   });
 

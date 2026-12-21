@@ -291,7 +291,9 @@ Silhouette diversity is guaranteed by discrete draws alone: 4 bodies × 3 heads 
 
 **Garden Spirits (16 December 2026).** Every build opens with the eight sculpted species. The following primitive table describes the original version 1 look. The critters share a rig and have species-specific surfaces. The same version 2 address and variant select the species, coat, markings, proportions and idle phase on every screen. Similar critters can share a coat. Names and positions still identify the recipients.
 
-Show the individual portrait before 3D loads. The paired WebP holds two square views of the same model, awake above and asleep below. Anchor both to the same feet and crop the face using that species’ camera. If the image cannot load, draw the corresponding painted SVG. Simple view keeps the paired portraits. Use `?critters=garden` for the earlier painted look or `?critters=1` for version 1.
+Use the tree entrance outside a burrow. When no element is selected, use the Harvest and Moonlit clearings without assigning an element. Give solo critters and small groups more space while keeping the denser arrangements for larger groups.
+
+Show the individual portrait before 3D loads. The second artwork set keeps each species, coat index and marking. The twilight coat uses a distinct hue for each family. The paired WebP holds two square views of the same model, awake above and asleep below. Anchor both to the same feet and crop the face using that species’ camera. If the image cannot load, draw the corresponding painted SVG. Simple view keeps the paired portraits. Use `?critters=garden` for the earlier painted look or `?critters=1` for version 1.
 
 Primitives only, low segment counts, no subdivision:
 

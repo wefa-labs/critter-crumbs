@@ -10,7 +10,7 @@ for (const size of [
     await expect(page.locator(".circle-spot .portrait-v2")).toHaveCount(8);
     await expect(page.locator(".scene-plate")).toHaveCSS(
       "background-image",
-      size.width < 900 ? /window-plate-phone\.webp/ : /window-plate-desktop\.webp/
+      size.width < 900 ? /harvest-phone\.webp/ : /harvest-desktop\.webp/
     );
     await expect(page.locator(".scene-backdrop > .scene-wash")).toHaveCount(1);
     await expect(page.locator(".scene-backdrop > .scene-grain")).toHaveCount(1);

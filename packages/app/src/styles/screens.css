@@ -28,14 +28,15 @@
   background-position: center 55%;
   filter: var(--cc-scene-filter);
 }
+.scene-paint[data-painting="entrance"],
 .scene-paint[data-painting="canopy"] {
   background-image: url(/scenes/canopy.webp);
 }
 .scene-paint[data-painting="window"] {
-  background-image: url(/scenes/window.webp);
+  background-image: url(/scenes/harvest-desktop.webp);
 }
 .scene-paint[data-painting="dusk"] {
-  background-image: url(/scenes/dusk.webp);
+  background-image: url(/scenes/moonlit-desktop.webp);
 }
 .floor-critter,
 .floor-prop {
@@ -886,8 +887,8 @@ dialog.connect-sheet {
   --room-w: calc(var(--room-h) * 1600 / 897);
 }
 .room-scene .scene-paint {
-  background-size: auto var(--room-h);
-  background-position: center bottom;
+  background-size: cover;
+  background-position: center;
 }
 .room-scene .floor-critter,
 .room-scene .floor-prop {

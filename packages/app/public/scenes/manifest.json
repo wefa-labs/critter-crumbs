@@ -3,16 +3,16 @@
     "id": "window",
     "devices": {
       "phone": {
-        "image": "/scenes/window-plate-phone.webp",
+        "image": "/scenes/harvest-phone.webp",
         "kind": "plate",
-        "aspect": 0.5,
-        "wallFoot": 0.16
+        "aspect": 0.59975,
+        "wallFoot": 0.21
       },
       "desktop": {
-        "image": "/scenes/window-plate-desktop.webp",
+        "image": "/scenes/harvest-desktop.webp",
         "kind": "plate",
-        "aspect": 1.5,
-        "wallFoot": 0.215
+        "aspect": 1.24955,
+        "wallFoot": 0.38
       }
     },
     "lookFilter": "scene-filter"
@@ -66,16 +66,16 @@
     "id": "dusk",
     "devices": {
       "phone": {
-        "image": "/scenes/dusk-plate-phone.webp",
+        "image": "/scenes/moonlit-phone.webp",
         "kind": "plate",
-        "aspect": 0.5,
-        "wallFoot": 0.135
+        "aspect": 0.59975,
+        "wallFoot": 0.19
       },
       "desktop": {
-        "image": "/scenes/dusk-plate-desktop.webp",
+        "image": "/scenes/moonlit-desktop.webp",
         "kind": "plate",
-        "aspect": 1.5,
-        "wallFoot": 0.22
+        "aspect": 1.24955,
+        "wallFoot": 0.35
       }
     },
     "lookFilter": "scene-filter"

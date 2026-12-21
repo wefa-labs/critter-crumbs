@@ -30,6 +30,30 @@ const critters = (n: number) =>
     extent: { top: 0.28, left: 0.2, right: 0.8, headY: 0.48, headRadius: 0.17 },
   }));
 describe("October circle layout", () => {
+  it("gives small sculpted groups larger stages while keeping every face inside the floor", () => {
+    for (const viewport of [
+      { width: 375, height: 812 },
+      { width: 1280, height: 900 },
+    ]) {
+      const floor = (n: number) =>
+        layoutGame({
+          ...scattering(deviceOf(viewport.width)),
+          viewport,
+          focus: 0,
+          issued: 100,
+          wideStages: true,
+          critters: critters(n),
+        });
+      const trio = floor(3),
+        eight = floor(8);
+      expect(trio.slots[0]!.stage.width).toBeGreaterThan(eight.slots[0]!.stage.width);
+      for (const slot of trio.slots) {
+        expect(slot.figure.x).toBeGreaterThanOrEqual(0);
+        expect(slot.figure.x + slot.figure.width).toBeLessThanOrEqual(trio.scene.width);
+        expect(slot.figure.y).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
   it("keeps feast piles below faces and inside the floor for the sculpted family", () => {
     for (const viewport of [
       { width: 375, height: 812 },

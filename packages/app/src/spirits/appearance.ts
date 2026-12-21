@@ -93,7 +93,7 @@ export const speciesId = {
   lamb: 7,
 } as const;
 
-export const artVersion = 1;
+export const artVersion = 2;
 export type Pattern = { species: Spirit; coat: number; mark: number };
 export const patterns = (species: Spirit): Pattern[] =>
   Array.from({ length: 12 }, (_, n) => ({

@@ -213,24 +213,24 @@ describe("your critter", () => {
 
 describe("starting a feast", () => {
   it("leaves a strip of the room over a 610 px sheet, you in the middle and two of the burrow turned to you", () => {
-    // SCREENS.setup: m0 at (32, 96, 64) facing right, VIEWER at (50, 98, 70), m1 at (68, 96, 64) facing left; sheetH 610
+    // SCREENS.setup: m0 at (23, 87, 92) facing right, VIEWER at (50, 91, 104), m1 at (77, 87, 92) facing left; sheetH 610
     expect(SETUP_SCENE.painting).toBe("window");
     expect(sheetScreenStyle(SETUP_SCENE.sheetHeight)).toEqual({
       "--sheet-h": "610px",
       "--floor-h": 162,
     });
-    expect(place(SETUP_SCENE.you)).toEqual([50, 98, 70]);
+    expect(place(SETUP_SCENE.you)).toEqual([50, 91, 104]);
     expect(SETUP_SCENE.beside.map((spot) => [...place(spot), spot.face])).toEqual([
-      [32, 96, 64, "right"],
-      [68, 96, 64, "left"],
+      [23, 87, 92, "right"],
+      [77, 87, 92, "left"],
     ]);
   });
 
   it("keeps the too-few frame’s two spots for a burrow of two, facing each other", () => {
-    // SCREENS['setup-few']: VIEWER at (40, 97, 70) facing right, m5 at (60, 97, 70) facing left
+    // SCREENS['setup-few']: VIEWER at (32, 90, 114) facing right, m5 at (68, 90, 114) facing left
     expect(SETUP_SCENE.pair.map((spot) => [...place(spot), spot.face])).toEqual([
-      [40, 97, 70, "right"],
-      [60, 97, 70, "left"],
+      [32, 90, 114, "right"],
+      [68, 90, 114, "left"],
     ]);
   });
 });
