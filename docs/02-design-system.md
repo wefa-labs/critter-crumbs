@@ -588,7 +588,7 @@ First-run guidance is in-place copy: the explainer on arrival, the prompt in the
 
 - Plain, warm, short. Second person, present tense. Sentence case everywhere.
 - The vocabulary is the interface (PRD §3): critter, burrow, feast, gathering, scattering, crumbs, scatter. Never seal, round, cache, vote, ballot. Say "connect", never "connect your wallet"; avoid the word "wallet" entirely so v1 needs no rewrite.
-- A control says what happens: "Open the feast" → the chip says "Gathering". "Scatter these" → "Scattered." The name of an action never changes mid-flow.
+- A control says what happens: "Open the feast" → the chip says "Gathering". "Scatter these" → "Scattered." Keep “Scattered.” visible even with the statement card open. Editing the allocation brings back the remaining count or “Scatter These” until the next save. The name of an action never changes mid-flow.
 - Numbers are numerals ("3 of 8", "37 to go"). Deadlines are relative with the absolute a tap away (§8).
 - Errors say what happened and what to do, and never apologise or blame. Every error that could make someone fear loss says explicitly what was not lost.
 - No exclamation marks. The feast gets one designed sentence, not enthusiasm.

@@ -117,6 +117,13 @@ export default defineConfig(({ command }) => ({
         onlyExplicitManualChunks: true,
         manualChunks(id) {
           const file = id.replaceAll("\\", "/");
+          // Reown requests its fallback icon without awaiting the import. A navigation
+          // in WebKit can cancel that request, so load it with the lazy Connect picker.
+          if (
+            file.endsWith("/app/walletconnect-runtime.ts") ||
+            file.endsWith("/icons/PhWallet.mjs")
+          )
+            return "walletconnect-runtime";
           if (
             /\/src\/three\//.test(file) ||
             /\/node_modules\/(?:three\/|@react-three\/)/.test(file)

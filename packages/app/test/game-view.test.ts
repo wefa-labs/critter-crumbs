@@ -22,6 +22,19 @@ test("only a complete editable scatter offers signing, and a saved scatter keeps
   });
 });
 
+test("an open statement keeps its place while the receipt controls the save action", () => {
+  const saved = {
+    phase: "scattering",
+    remaining: 0,
+    reading: true,
+    receipt: true,
+    dirty: false,
+  } as const;
+  expect(gameView(saved)).toMatchObject({ state: "scattered", reading: true, editable: true });
+  expect(gameView({ ...saved, dirty: true }).state).toBe("reading");
+  expect(gameView({ ...saved, saving: true }).state).toBe("saving");
+});
+
 test("closing stops edits and saving takes precedence over a pending confirmation", () => {
   expect(
     gameView({ phase: "scattering", remaining: 0, signing: true, saving: true })
