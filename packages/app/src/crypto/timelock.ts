@@ -102,3 +102,10 @@ export function chooseTimelock({
 }
 export const feastTimelock = (feast: Feast, now: () => number) =>
   chooseTimelock({ development: import.meta.env.DEV, feast, now });
+
+/** Fetches Shutter's code and proves it before the member submits. A failure rejects; the submit then tries again. */
+export const prepareTimelock = (
+  feast: Feast,
+  now: number,
+  lock: FeastTimelock = feastTimelock(feast, () => now)
+): Promise<void> => lock.ready();

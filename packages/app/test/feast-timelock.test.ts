@@ -7,7 +7,9 @@ import {
 } from "@critter-crumbs/core";
 import type { Feast, Registration } from "@critter-crumbs/shared";
 import { createLocalShutterTimelock, nodeShutterSDK } from "../../../scripts/local-shutter.js";
-import { chooseTimelock } from "../src/crypto/timelock.js";
+import { chooseTimelock, prepareTimelock } from "../src/crypto/timelock.js";
+import { prepareSigning } from "../src/app/scatter-session.js";
+import type { MemberFeast } from "../src/app/feast-view.js";
 
 const id = "6f3d1b9e-2f64-4c7a-9a55-0d1f6f0c2a11",
   closes = 2000,
@@ -138,6 +140,39 @@ test("the known scatter is opened once for the page, however many timelocks ask,
   await Promise.all([first.ready(), second.ready()]);
   await choose().ready();
   expect(checks).toBe(2);
+}, 120000);
+
+test("preparing proves Shutter's code ahead of the submit; a failure stays quiet on the screen and the submit's own check still reports it", async () => {
+  const feast = feastWith(await keypers().register(id, closes)) as MemberFeast;
+  const real = await nodeShutterSDK();
+  let loads = 0,
+    lost = true;
+  const factory = shutter(async () => {
+    loads++;
+    if (lost) throw new Error("Failed to load BLST");
+    return real;
+  });
+  const choose = () =>
+    chooseTimelock({ development: false, feast, now: () => closes, shutter: factory });
+  const load = async () => ({
+    prepareTimelock: (feast: MemberFeast, now: number) => prepareTimelock(feast, now, choose()),
+  });
+
+  await expect(prepareTimelock(feast, closes, choose())).rejects.toThrow("BLST");
+  await expect(prepareSigning(feast, closes, load)).resolves.toBeUndefined();
+  await expect(
+    prepareSigning(feast, closes, async () => {
+      throw new TypeError("Failed to fetch dynamically imported module");
+    })
+  ).resolves.toBeUndefined();
+  await expect(choose().ready()).rejects.toThrow("BLST");
+  expect(loads).toBe(3);
+
+  lost = false;
+  await prepareSigning(feast, closes, load);
+  expect(loads).toBe(4);
+  await choose().ready();
+  expect(loads).toBe(4);
 }, 120000);
 
 test("Shutter must open a known scatter on this device before anything is trusted to it, and a failed check is tried again", async () => {
