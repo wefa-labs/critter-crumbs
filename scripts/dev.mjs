@@ -23,7 +23,8 @@ if (local)
       "node",
       [
         ...(existsSync(".env") ? ["--env-file-if-exists=.env"] : []),
-        "--watch",
+        // Under --watch a crashed API leaves a live watcher behind, so the browser suites (tests/stack.ts) turn it off.
+        ...(process.env.LOCAL_API_WATCH === "0" ? [] : ["--watch"]),
         ".scratch/server/scripts/local-api.js",
       ],
     ]
@@ -31,21 +32,24 @@ if (local)
 else if (!process.argv.includes("--app-only"))
   commands.push(["vercel", ["dev", "--listen", "3000"]]);
 const children = commands.map(([command, args]) => spawn(command, args, { stdio: "inherit", env }));
+let stopping = false;
 const stop = () => {
+  stopping = true;
   for (const child of children) child.kill();
 };
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
-for (const child of children) {
+for (const [index, child] of children.entries()) {
   child.on("error", (error) => {
     console.error(error.message);
     process.exitCode = 1;
     stop();
   });
   child.on("exit", (code, signal) => {
-    if (!signal) {
-      process.exitCode = code ?? 1;
-      stop();
-    }
+    if (stopping) return;
+    // Said here because a process killed from outside, by the out-of-memory killer for one, says nothing itself.
+    console.error(`${commands[index].flat().join(" ")} stopped: ${signal ?? `exit code ${code}`}`);
+    process.exitCode = code ?? 1;
+    stop();
   });
 }
