@@ -63,3 +63,15 @@ With the overrides and that ignore, `bun audit --audit-level=high` finds nothing
 The archive was downloaded into its own directory and matched the registry's SHA-512 and SHA-1 (`a233160dd1bc9b16cbbab43709e6adc7cc941c8c`). It is MIT, its licence file is byte-identical to 1.16.1's, and it declares no dependencies beyond the same optional `debug` peer. It was eight days old at resolution, past the seven-day `minimumReleaseAge` in `bunfig.toml`. Only this package changed in the lockfile.
 
 With the override, `bun audit --audit-level=high` finds nothing at or above high: 786 packages checked, 13 findings below high, 1 ignored (zod 3, as above). `check:licenses` passes.
+
+## es-toolkit 1.53.1, 24 December 2026
+
+`check:audit` failed with one high finding, [GHSA-mc5p-3gj7-h877](https://github.com/advisories/GHSA-mc5p-3gj7-h877): `template` in es-toolkit's `compat` entry compiles attacker-controlled options into executable source, affecting `>=1.26.0 <1.53.1`. The lockfile held 1.44.0 and 1.45.1, both pinned exactly by WalletConnect packages under `@reown/appkit`, `@reown/appkit-controllers` and `@walletconnect/ethereum-provider`. `@walletconnect/universal-provider` 2.26.2, the newest, still pins 1.45.1, so the fix is the selector `es-toolkit@>=1.26.0 <1.53.1` → `1.53.1` in `package.json` and the reviewed list (`scripts/dev-overrides.json`).
+
+This is a runtime package, despite this note's title. In the installed tree only `@walletconnect/universal-provider` and `@walletconnect/core` 2.26.0 import it, for `merge` and `isEqual` from `es-toolkit/compat`; nothing imports `template`.
+
+| Package | Version | Published | Gzip bytes | Own licence SHA-256 | Archive integrity |
+|---|---|---|---:|---|---|
+| [`es-toolkit`](https://registry.npmjs.org/es-toolkit/1.53.1) | `1.53.1` | 30 October 2026, 15:12 UTC | 545,252 | `51f3674294d988d89dbebd31273baaeb3c697a15482d9699b14d1fded2e132a7` | `sha512-VhMc6IXmexu8iYFfL2aaAww6IvJTdHlqBLruLoEUs33YD4IcP5DdZcLOybMsMmmLsiy1c8PsiLsrM0DdIuuRUA==` |
+
+The archive was downloaded into its own directory and matched the registry's SHA-512 and SHA-1 (`740294017da9f4ca052de31544648f3566b8ec5b`). It is MIT and declares no dependencies or install scripts. Its licence file differs from 1.44.0's only in punctuation and in dropping the note that credits Lodash and Underscore for parts of the compatibility layer. Only this package changed in the lockfile, which now holds one copy instead of two.
