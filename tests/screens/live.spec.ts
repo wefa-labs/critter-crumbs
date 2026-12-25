@@ -77,14 +77,25 @@ for (const viewport of [
       String(clover)
     );
     await expect(input).toHaveValue("0");
-    await page.locator(`.circle-spot[data-spot="${own}"] button`).click();
+    // A stir lasts 1.1 s, which a slow runner can spend on the click alone, so the page itself watches for it.
+    const ownSpot = page.locator(`.circle-spot[data-spot="${own}"]`);
+    const stirred = ownSpot.evaluate(
+      (spot) =>
+        new Promise<string | undefined>((resolve) => {
+          const observer = new MutationObserver(() => {
+            if ((spot as HTMLElement).dataset.stir !== "true") return;
+            observer.disconnect();
+            resolve("true");
+          });
+          observer.observe(spot, { attributeFilter: ["data-stir"] });
+          setTimeout(() => resolve((spot as HTMLElement).dataset.stir), 10_000);
+        })
+    );
+    const [stir] = await Promise.all([stirred, ownSpot.locator("button").click()]);
+    expect(stir).toBe("true");
     await expect(page.locator('.circle-spot[data-slot="0"]')).toHaveAttribute(
       "data-spot",
       String(clover)
-    );
-    await expect(page.locator(`.circle-spot[data-spot="${own}"]`)).toHaveAttribute(
-      "data-stir",
-      "true"
     );
     await page.getByRole("button", { name: "Scatter These", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Confirm your scatter" });

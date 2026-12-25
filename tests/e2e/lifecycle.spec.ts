@@ -47,6 +47,13 @@ const scenarios: Record<Feast["kind"], Scenario> = {
   },
 };
 
+/**
+ * The one account whose page draws in 3D in the default view: the first, on a phone, open from gathering to the results.
+ * CI has no GPU, so Chromium draws WebGL on the CPU: a slow runner painted a 1280 px stage about once a second, and two
+ * such pages took 150 s of this test's 240. spirits.spec.ts covers the 3D stage at 1280.
+ */
+const MESH_INDEX = 1;
+
 async function focusCritter(page: Page, names: string[], name: string) {
   const focus = page.locator(".focus-row .focus-name");
   // Desktop shows the focused name on the floor and hides the phone's dock label.
@@ -77,7 +84,10 @@ async function submit(page: Page) {
     .getByRole("dialog", { name: "Confirm your scatter" })
     .getByRole("button", { name: "Scatter These", exact: true })
     .click();
-  await expect(page.locator(".dock-scattered")).toBeFocused();
+  const scattered = page.locator(".dock-scattered");
+  // The save encrypts, signs and posts between frames, so a slow runner needs longer than the default wait.
+  await expect(scattered).toBeVisible({ timeout: 20_000 });
+  await expect(scattered).toBeFocused();
 }
 
 async function ownReceipts(page: Page, path: string, count: number) {
@@ -157,7 +167,7 @@ for (const kind of ["people", "options"] as const)
             if (location.origin === origin)
               localStorage.setItem("cc.view.simple", simple ? "1" : "0");
           },
-          { origin, simple: simple || (spirits && index % 2 === 0) }
+          { origin, simple: simple || (spirits && index !== MESH_INDEX) }
         );
         const page = await newPage(context);
         if (simple) await installQaAccount(page, origin, feast, index);
@@ -237,7 +247,7 @@ for (const kind of ["people", "options"] as const)
             await expect(page.locator(".game-scene .garden-spirit")).toHaveCount(
               feast.targets.length
             );
-          if (simple || !spirits || i % 2 === 1)
+          if (simple || !spirits || i + 1 !== MESH_INDEX)
             await expect(page.locator("canvas")).toHaveCount(0);
           else
             await expect(page.locator(".circle-spot [data-mesh=ready]").first()).toBeVisible({
@@ -335,8 +345,15 @@ for (const kind of ["people", "options"] as const)
             hash,
             { timeout: 20_000 }
           );
-          const skip = page.getByRole("button", { name: "Skip to results", exact: true });
-          if (await skip.isVisible()) await skip.press("Enter");
+          // The feast can end on its own at any moment, taking Skip with it, so nothing here waits for the button: if it
+          // goes after taking focus, Enter lands on the Results heading, where it does nothing.
+          const skipping = await page
+            .getByRole("button", { name: "Skip to results", exact: true })
+            .evaluateAll(([skip]) => {
+              skip?.focus();
+              return Boolean(skip);
+            });
+          if (skipping) await page.keyboard.press("Enter");
           await expect(page.getByRole("heading", { name: "Results", exact: true })).toBeFocused();
           await expect(page.locator("h1")).toHaveCount(1);
           await expect(
