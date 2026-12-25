@@ -3,6 +3,7 @@ import type { Plugin } from "vite";
 
 const site = "https://crittercrumbs.app";
 const image = `${site}/scenes/social-preview.jpg`;
+const portraitsModule = /(?:^|\/)spirits\/portraits\.ts$/;
 
 const escape = (value: string) =>
   value
@@ -48,6 +49,57 @@ const pages = [
 ];
 
 type PublicPage = (typeof pages)[number];
+type BundleChunk = {
+  type: "chunk";
+  fileName: string;
+  imports: readonly string[];
+  modules: Record<string, unknown>;
+};
+type BundleEntry = BundleChunk | { type: "asset" };
+type Bundle = Record<string, BundleEntry>;
+
+const isPortraitsModule = (id: string) => portraitsModule.test(id.replaceAll("\\", "/"));
+
+function isPortraitsChunk(item: BundleEntry): item is BundleChunk {
+  return item.type === "chunk" && Object.keys(item.modules).some(isPortraitsModule);
+}
+
+function loadedModules(html: string): Set<string> {
+  const urls = new Set<string>();
+  for (const match of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {
+    if (match[1]) urls.add(match[1]);
+  }
+  for (const match of html.matchAll(/<link\b([^>]*)>/g)) {
+    const attrs = match[1] ?? "";
+    if (!/\brel="modulepreload"/.test(attrs)) continue;
+    const href = /\bhref="([^"]+)"/.exec(attrs)?.[1];
+    if (href) urls.add(href);
+  }
+  return urls;
+}
+
+function portraitPreloads(bundle: Bundle, html: string, base: string): string[] {
+  const portraits = Object.values(bundle).find(isPortraitsChunk);
+  if (!portraits) return [];
+  const loaded = loadedModules(html);
+  const visited = new Set<string>();
+  const links: string[] = [];
+  const visit = (chunk: BundleChunk) => {
+    if (visited.has(chunk.fileName)) return;
+    visited.add(chunk.fileName);
+    const href = `${base}${chunk.fileName.replace(/^\/+/, "")}`;
+    if (!loaded.has(href)) {
+      loaded.add(href);
+      links.push(`<link rel="modulepreload" crossorigin href="${escape(href)}">`);
+    }
+    for (const imported of chunk.imports) {
+      const next = bundle[imported];
+      if (next?.type === "chunk") visit(next);
+    }
+  };
+  visit(portraits);
+  return links;
+}
 
 function renderShell(shell: string, page?: PublicPage) {
   const title = page?.title ?? copy["app.name"];
@@ -89,8 +141,12 @@ function renderShell(shell: string, page?: PublicPage) {
 }
 
 export function publicPages(): Plugin {
+  let base = "/";
   return {
     name: "critter-crumbs-public-pages",
+    configResolved(config) {
+      base = config.base.endsWith("/") ? config.base : `${config.base}/`;
+    },
     transformIndexHtml(html, { originalUrl, server }) {
       if (!server) return html;
       const path = originalUrl?.split("?")[0];
@@ -105,7 +161,12 @@ export function publicPages(): Plugin {
         const entry = bundle["index.html"];
         if (entry?.type !== "asset" || typeof entry.source !== "string")
           throw new Error("Expected Vite to emit index.html before generating the public pages.");
-        const shell = entry.source;
+        const preloads = portraitPreloads(bundle, entry.source, base);
+        let shell = entry.source;
+        if (preloads.length) {
+          const links = `  ${preloads.join("\n    ")}\n  </head>`;
+          shell = shell.replace("</head>", () => links);
+        }
         for (const page of pages) {
           const source = renderShell(shell, page);
           if (page.file === "index.html") entry.source = source;
