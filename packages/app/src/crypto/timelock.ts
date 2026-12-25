@@ -32,6 +32,32 @@ const KNOWN = {
 } as const;
 
 /**
+ * Proof that Shutter's code works on this device, kept for the life of the page and shared by every timelock the same
+ * factory makes. Only the proof is shared: each call still makes its own timelock.
+ */
+const proofs = new WeakMap<() => Timelock, Promise<void>>();
+
+function prove(shutter: () => Timelock, timelock: Timelock, patienceMs: number): Promise<void> {
+  const known = proofs.get(shutter);
+  if (known) return known;
+  const proof = new Promise<void>((resolve, reject) => {
+    const patience = setTimeout(() => reject(new Error("Shutter did not answer")), patienceMs);
+    timelock
+      .decrypt(hexToBytes(KNOWN.ciphertext), hexToBytes(KNOWN.key))
+      .then((opened) => {
+        if (bytesToHex(opened) !== KNOWN.message) throw new Error("Shutter self-check failed");
+      })
+      .then(resolve, reject)
+      .finally(() => clearTimeout(patience));
+  }).catch((error) => {
+    proofs.delete(shutter);
+    throw error;
+  });
+  proofs.set(shutter, proof);
+  return proof;
+}
+
+/**
  * The timelock a feast's scatters are encrypted and opened with.
  *
  * A production build uses Shutter and nothing else. The mock's key is known to the store, so a page that could be talked
@@ -67,25 +93,11 @@ export function chooseTimelock({
     };
   }
   const timelock = shutter();
-  let proven: Promise<void> | null = null;
   return {
     timelock,
     // A device that cannot fetch or run the code must hear so. Left unchecked, opening a feast would count every
     // scatter as unreadable and show a result that is not the burrow's. A failed check is tried again next time.
-    ready: () =>
-      (proven ??= new Promise<void>((resolve, reject) => {
-        const patience = setTimeout(() => reject(new Error("Shutter did not answer")), patienceMs);
-        timelock
-          .decrypt(hexToBytes(KNOWN.ciphertext), hexToBytes(KNOWN.key))
-          .then((opened) => {
-            if (bytesToHex(opened) !== KNOWN.message) throw new Error("Shutter self-check failed");
-          })
-          .then(resolve, reject)
-          .finally(() => clearTimeout(patience));
-      }).catch((error) => {
-        proven = null;
-        throw error;
-      })),
+    ready: () => prove(shutter, timelock, patienceMs),
   };
 }
 export const feastTimelock = (feast: Feast, now: () => number) =>

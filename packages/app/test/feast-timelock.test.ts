@@ -114,6 +114,32 @@ test("either build uses Shutter for a real registration, and a scatter made that
   }
 }, 120000);
 
+test("the known scatter is opened once for the page, however many timelocks ask, and a failed check is tried again", async () => {
+  const feast = feastWith(await keypers().register(id, closes));
+  const real = await nodeShutterSDK();
+  let checks = 0,
+    broken = true;
+  const factory = shutter(async () => ({
+    encryptData: real.encryptData,
+    decrypt: async (ciphertext, key) => {
+      checks++;
+      return broken ? "0xff" : real.decrypt(ciphertext, key);
+    },
+  }));
+  const choose = () =>
+    chooseTimelock({ development: false, feast, now: () => closes, shutter: factory });
+
+  await expect(choose().ready()).rejects.toThrow("self-check");
+  expect(checks).toBe(1);
+  broken = false;
+  const first = choose(),
+    second = choose();
+  expect(second.timelock).not.toBe(first.timelock);
+  await Promise.all([first.ready(), second.ready()]);
+  await choose().ready();
+  expect(checks).toBe(2);
+}, 120000);
+
 test("Shutter must open a known scatter on this device before anything is trusted to it, and a failed check is tried again", async () => {
   const registration = await keypers().register(id, closes),
     feast = feastWith(registration);
