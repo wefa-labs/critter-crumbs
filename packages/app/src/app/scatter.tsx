@@ -23,7 +23,7 @@ import {
 import { useAudio } from "../audio/context.js";
 import { createStageRuntime, type StageRuntime } from "../sim/stage-runtime.js";
 import { browserReceiptBook } from "./receipts.js";
-import { accountSigner, createScatterSession } from "./scatter-session.js";
+import { accountSigner, createScatterSession, prepareSigning } from "./scatter-session.js";
 import { useScatterInput } from "./scatter-input.js";
 import { createHops, jiggleHeap } from "./heap.js";
 import { targetLabel } from "./ui.js";
@@ -297,6 +297,8 @@ export function Scatter({
     surface = useRef<HTMLElement>(null),
     currentAccount = useRef(account);
   currentAccount.current = account;
+  const latest = useRef({ feast, now });
+  latest.current = { feast, now };
   const [signing, setSigning] = useState(false),
     focusAccepted = useRef(false);
   const [focus, setFocus] = useState(() => startingFocus(feast, me, initialReading)),
@@ -413,6 +415,10 @@ export function Scatter({
     setShowModels(true);
   };
   const remaining = feast.crumbsPerCritter - state.amounts.reduce((sum, n) => sum + n, 0);
+  const allPlaced = remaining === 0;
+  useEffect(() => {
+    if (allPlaced || signing) void prepareSigning(latest.current.feast, latest.current.now);
+  }, [allPlaced, signing]);
   /* the deadline passing with the screen open stops it as a refused save would (flow 41) */
   const shownFailure = closed ? scatterFailure.closed : failure;
   const view = gameView({

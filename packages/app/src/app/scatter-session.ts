@@ -79,6 +79,22 @@ export function accountSigner(
     return signScatter(connected, latest, amounts, now);
   };
 }
+/**
+ * Gets the signing code and the timelock ready ahead of the submit, so pressing it does not wait for them. A failure here
+ * says nothing: the submit makes the real attempt and reports its own.
+ */
+export async function prepareSigning(
+  feast: MemberFeast,
+  now: number,
+  load: () => Promise<{
+    prepareTimelock: (feast: MemberFeast, now: number) => Promise<void>;
+  }> = () => import("../crypto/index.js")
+): Promise<void> {
+  try {
+    const { prepareTimelock } = await load();
+    await prepareTimelock(feast, now);
+  } catch {}
+}
 /** Keep edits in memory. A lost response is reconciled by UID before any retry; a retry signs again once the kept signature is too old. */
 export function createScatterSession({ api, feast, viewer, sign, onAccepted }: Options) {
   const address = parseAddress(viewer),
