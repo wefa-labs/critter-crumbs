@@ -8,6 +8,7 @@ import type { PlaywrightTestConfig } from "playwright/test";
  * PGlite at 3000, mock encryption and the dev clock). Playwright starts it and waits until the API
  * answers through Vite's proxy, and stops it with SIGTERM so PGlite closes its files. A stack it
  * starts gets a fresh data folder, so the suites' clock moves never reach a developer's own data.
+ * Its API runs without the file watcher, so if it fails to start or dies the whole stack stops and the log says why.
  * In CI a server is never reused; locally a stack already on 5173 is, whichever checkout serves it.
  */
 export const BASE_URL = "http://127.0.0.1:5173";
@@ -23,6 +24,7 @@ export const stack: Exclude<NonNullable<PlaywrightTestConfig["webServer"]>, unkn
   stderr: "pipe",
   gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
   env: {
+    LOCAL_API_WATCH: "0",
     LOCAL_DATA_DIR:
       process.env.LOCAL_DATA_DIR ?? mkdtempSync(path.join(tmpdir(), "critter-crumbs-e2e-")),
   },
