@@ -109,12 +109,12 @@ All skills live in `.agents/skills/`, the folder Codex reads; Claude Code reads 
 | `review` (kit) | Before every merge: regressions, requirement closure and readiness, ending in a verdict | `/review` | `$review` |
 | `debug` (kit) | A bug, a failing test or build, or a QA finding: root cause first, then fresh proof | `/debug` | `$debug` |
 | `plan` (kit) | Planning, sequencing or closing a body of work, or running it as parallel lanes | `/plan` | `$plan` |
-| `ship` (kit) | Commit, push and open or update a pull request with its proof | `/ship` | `$ship` |
+| `ship-change` (kit) | Commit, push and open or update a pull request with its proof | `/ship-change` | `$ship-change` |
 | `research` (kit) | A question that needs repository or primary-source evidence, such as the verify list in `docs/04-technical-spec.md` §18 | `/research` | `$research` |
 | `tdd` | Building or fixing anything behind a named seam (tally, `phaseAt`, ballot verifier, Koota systems, `Timelock`, `Account`) | `/tdd` | `$tdd` |
 | `codebase-design` | Laying out a module or an interface; deciding where a seam belongs | `/codebase-design` | `$codebase-design` |
 | `to-tickets` | Turning a plan into tracer-bullet tickets with blocking edges | `/to-tickets` | `$to-tickets` |
-| `implement` | Writing one ticket's code end to end (TDD, type-check, suite); `review` and `ship` take it from there | `/implement` | `$implement` |
+| `implement` | Writing one ticket's code end to end (TDD, type-check, suite); `review` and `ship-change` take it from there | `/implement` | `$implement` |
 | `domain-modeling` | Any time a term is fuzzy or new; it edits `CONTEXT.md` and proposes ADRs | model-invoked | model-invoked |
 | `wait-what` | A message you do not understand; re-pitched in the glossary's words | `/wait-what` | `$wait-what` |
 

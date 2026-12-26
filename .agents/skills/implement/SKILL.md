@@ -12,4 +12,4 @@ Run typechecking regularly, single test files regularly, and the full test suite
 
 Once done, use the `review` skill to review the work.
 
-Report the changes and proof. Use the `ship` skill only for an authorized next stage. A commit request ends with a verified local commit on the current branch.
+Report the changes and proof. Use the `ship-change` skill only for an authorized next stage. A commit request ends with a verified local commit on the current branch.

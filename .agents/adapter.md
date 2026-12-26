@@ -1,6 +1,6 @@
 # Repository adapter: Critter Crumbs
 
-The kit skills (review, debug, plan, ship, research) keep the method; this file holds what is specific to Critter Crumbs. `AGENTS.md` owns the rules; this file points to it and adds only what it does not say. Each skill reads its own section plus `## checks`.
+The kit skills (review, debug, plan, ship-change, research) keep the method; this file holds what is specific to Critter Crumbs. `AGENTS.md` owns the rules; this file points to it and adds only what it does not say. Each skill reads its own section (`## ship` for `ship-change`) plus `## checks`.
 
 ## checks
 
