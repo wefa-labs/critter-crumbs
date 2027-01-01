@@ -33,6 +33,7 @@
     "build:hosted": "bun run compile && bun run compile:server && node .scratch/server/scripts/check-hosted.js && vite build --config packages/app/vite.config.ts",
     "e2e": "playwright test",
     "e2e:install": "playwright install chromium",
+    "migrations:plan": "bun run compile && bun run compile:server && node .scratch/server/scripts/deployment/plan-migrations.js",
     "migrate": "bun run compile && bun run compile:server && node --env-file-if-exists=.env .scratch/server/scripts/migrate.js",
     "seed": "bun run compile && bun run compile:server && node --env-file-if-exists=.env .scratch/server/scripts/seed.js",
     "check:workspaces": "node scripts/probe-workspaces.mjs",

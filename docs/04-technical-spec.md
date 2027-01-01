@@ -90,6 +90,8 @@ Upstream: `01-prd.md` (rules §5, lifecycle §6, privacy §8, edge list, P1–P1
 
 Postgres on Neon, provisioned through the Vercel Marketplace (**T1**, §10). Plain SQL with the Neon serverless driver; migrations are numbered `.sql` files applied by a script. All timestamps `timestamptz` in UTC. Addresses stored lowercase, checksummed on output.
 
+The [automatic migration contract](build/deployment.md#automatic-additive-migrations) defines the allowed additions, checksums, locks, recovery proof and deployment order. Only a protected production Git build may apply a pending batch. Other hosted builds require an exact ledger match.
+
 ```sql
 create table profiles (
   address        text primary key,          -- lowercase 0x…
