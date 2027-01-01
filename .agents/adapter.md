@@ -229,7 +229,7 @@ none local; CI's `check` job is the gate.
 `.agents/merge-policy.json`: merge commits only (`gh pr merge --merge`), agents merge every tier on its proof, merged branches are deleted.
 
 ### After merge
-none: nothing deploys from `main`; a production deploy is afo's.
+A merge into `main` starts Vercel production checks and deployment. Require Afo’s release authorization before merging. Manual recovery is Afo’s. See `docs/build/deployment.md`.
 
 ### Report line
 none

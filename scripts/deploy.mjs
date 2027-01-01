@@ -6,19 +6,19 @@ import { ballotSchema, resultSchema, schemaUID } from "@critter-crumbs/core";
 const args = process.argv.slice(2);
 const execute = args.includes("--execute");
 const target = args.includes("--production") ? "production" : "preview";
-const testnet = args.includes("--testnet");
+if (args.includes("--testnet"))
+  throw new Error("Production is mainnet-only. Use Preview for testnet.");
 const mainnetPreview = args.includes("--mainnet");
 if (
   new Set(args).size !== args.length ||
-  args.some((arg) => !["--execute", "--production", "--testnet", "--mainnet"].includes(arg))
+  args.some((arg) => !["--execute", "--production", "--mainnet"].includes(arg))
 )
   throw new Error(
-    "Usage: deploy [--production [--testnet] | --mainnet] [--execute]. Default: print plan only."
+    "Usage: deploy [--production | --mainnet] [--execute]. Default: print plan only."
   );
-if (testnet && target !== "production") throw new Error("--testnet applies only to --production.");
 if (mainnetPreview && target === "production")
   throw new Error("--mainnet applies only to Preview.");
-const network = mainnetPreview || (target === "production" && !testnet) ? "mainnet" : "testnet";
+const network = mainnetPreview || target === "production" ? "mainnet" : "testnet";
 const steps = [
   "Confirm Vercel project, target-scoped environment variables and exact APP_ORIGIN.",
   "Run the full check and build; review the changes.",
@@ -54,8 +54,6 @@ else {
   const origin = new URL(required("APP_ORIGIN"));
   if (origin.protocol !== "https:" || origin.origin !== process.env.APP_ORIGIN)
     throw new Error("APP_ORIGIN must be an exact HTTPS origin without a trailing slash.");
-  if (testnet && (process.env.SHUTTER_MODE !== "chiado" || process.env.EAS_CHAIN_ID !== "84532"))
-    throw new Error("Use Chiado and Base Sepolia with --testnet.");
   if (process.env.SHUTTER_MODE !== (network === "mainnet" ? "mainnet" : "chiado"))
     throw new Error(
       network === "mainnet"
@@ -145,20 +143,27 @@ else {
     run("bun", ["run", "check:shutter"]);
   }
   const config = JSON.parse(await readFile("vercel.json", "utf8"));
-  const csp = config.headers
+  // Manual deployments also serve the selected network on their deployment URL.
+  const policies = config.headers
     .flatMap((rule) => rule.headers)
-    .find((header) => header.key === "Content-Security-Policy");
-  const changes = new Map([
-    ["https://shutter-api.chiado.staging.shutter.network", shutterOrigin],
-    ["https://sepolia.base.org", baseOrigin],
-  ]);
-  const directives = csp?.value.split("; ");
-  const connect = directives?.findIndex((part) => part.startsWith("connect-src ")) ?? -1;
-  const sources = directives?.[connect]?.split(" ") ?? [];
-  if (!csp || !directives || [...changes.keys()].some((source) => !sources.includes(source)))
-    throw new Error("Review the changed CSP connect-src before deployment.");
-  directives[connect] = sources.map((source) => changes.get(source) ?? source).join(" ");
-  csp.value = directives.join("; ");
+    .filter((header) => header.key === "Content-Security-Policy");
+  if (policies.length !== 2) throw new Error("Review the deployment policies.");
+  for (const policy of policies) {
+    const directives = policy.value.split("; ");
+    const connect = directives.findIndex((part) => part.startsWith("connect-src "));
+    const sources = directives[connect]?.split(" ") ?? [];
+    const endpoints = sources.slice(2, 4).join(" ");
+    if (
+      ![
+        "https://shutter-api.chiado.staging.shutter.network https://sepolia.base.org",
+        "https://shutter-api.shutter.network https://mainnet.base.org",
+      ].includes(endpoints)
+    )
+      throw new Error("Review the changed CSP connect-src before deployment.");
+    sources.splice(2, 2, shutterOrigin, baseOrigin);
+    directives[connect] = sources.join(" ");
+    policy.value = directives.join("; ");
+  }
   config.regions = [region];
   await mkdir(".scratch/deployment", { recursive: true });
   const path = ".scratch/deployment/vercel.json";

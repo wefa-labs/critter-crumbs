@@ -9,7 +9,12 @@ export async function checkHosted(
   run: (args: string[]) => void = (args) =>
     execFileSync(process.execPath, args, { env, stdio: "pipe" })
 ) {
-  if (!env.CC_MAINNET_TARGET && env.EAS_CHAIN_ID !== "8453" && env.SHUTTER_MODE !== "mainnet")
+  if (
+    env.VERCEL_ENV !== "production" &&
+    !env.CC_MAINNET_TARGET &&
+    env.EAS_CHAIN_ID !== "8453" &&
+    env.SHUTTER_MODE !== "mainnet"
+  )
     return;
   let stage = "configuration";
   try {
@@ -18,7 +23,21 @@ export async function checkHosted(
       if (!value?.trim()) throw new Error();
       return value;
     };
-    const target = required("CC_MAINNET_TARGET");
+    // Git builds have no wrapper. Pin public expectations independently of the
+    // runtime settings, including the separately provisioned Neon hostname.
+    const git = env.VERCEL_ENV === "production" && env.CC_MAINNET_TARGET === undefined;
+    if (git) {
+      if (
+        !/^ep-[a-z0-9-]+(?:\.[a-z0-9-]+)+\.neon\.tech$/.test(required("MAINNET_NEON_HOST")) ||
+        env.VERCEL_GIT_PROVIDER !== "github" ||
+        env.VERCEL_GIT_REPO_ID !== "1352046557" ||
+        !/^[a-f0-9]{40}$/.test(required("VERCEL_GIT_COMMIT_SHA")) ||
+        Object.keys(env).some((key) => key.startsWith("CC_EXPECTED_")) ||
+        env.SHUTTER_API_BASE !== "https://shutter-api.shutter.network"
+      )
+        throw new Error();
+    }
+    const target = git ? "production" : required("CC_MAINNET_TARGET");
     const origin = new URL(required("APP_ORIGIN"));
     const productionHost = "crittercrumbs.app";
     const hostname = origin.hostname.replace(/\.$/, "");
@@ -31,13 +50,15 @@ export async function checkHosted(
     if (
       !["preview", "production"].includes(target) ||
       target !== env.VERCEL_ENV ||
-      required("CC_EXPECTED_BRANCH") !== env.VERCEL_GIT_COMMIT_REF ||
+      (git ? "main" : required("CC_EXPECTED_BRANCH")) !== env.VERCEL_GIT_COMMIT_REF ||
       origin.protocol !== "https:" ||
       origin.origin !== env.APP_ORIGIN ||
-      origin.origin !== env.CC_EXPECTED_ORIGIN ||
+      (!git && origin.origin !== env.CC_EXPECTED_ORIGIN) ||
       !validOrigin ||
       base.protocol !== "https:" ||
-      base.origin !== env.CC_EXPECTED_BASE_ORIGIN ||
+      base.username ||
+      base.password ||
+      base.origin !== (git ? "https://mainnet.base.org" : env.CC_EXPECTED_BASE_ORIGIN) ||
       env.EAS_CHAIN_ID !== "8453" ||
       env.SHUTTER_MODE !== "mainnet" ||
       env.EAS_ADDRESS !== "0x4200000000000000000000000000000000000021" ||
@@ -46,7 +67,8 @@ export async function checkHosted(
       !["0", "false"].includes(required("DEV_ENDPOINTS_ENABLED")) ||
       !env.SHUTTER_API_KEY?.trim() ||
       !DATABASE_URL ||
-      new URL(DATABASE_URL).hostname !== required("CC_EXPECTED_NEON_HOST")
+      new URL(DATABASE_URL).hostname !==
+        required(git ? "MAINNET_NEON_HOST" : "CC_EXPECTED_NEON_HOST")
     )
       throw new Error();
     stage = "migration";

@@ -5,7 +5,9 @@
   "buildCommand": "PATH=\"$PWD/.vercel/bun/bin:$PATH\" .vercel/bun/bin/bun run build:hosted",
   "devCommand": null,
   "outputDirectory": "dist",
-  "regions": ["iad1"],
+  "regions": [
+    "iad1"
+  ],
   "rewrites": [
     {
       "source": "/favicon.ico",
@@ -59,7 +61,33 @@
         {
           "key": "Cross-Origin-Opener-Policy",
           "value": "same-origin-allow-popups"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "crittercrumbs.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://shutter-api.shutter.network https://mainnet.base.org wss://relay.walletconnect.org wss://relay.walletconnect.com https://api.web3modal.org https://rpc.walletconnect.org https://verify.walletconnect.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src https://verify.walletconnect.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "crittercrumbs.app"
+        }
+      ],
+      "headers": [
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://shutter-api.chiado.staging.shutter.network https://sepolia.base.org wss://relay.walletconnect.org wss://relay.walletconnect.com https://api.web3modal.org https://rpc.walletconnect.org https://verify.walletconnect.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src https://verify.walletconnect.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"

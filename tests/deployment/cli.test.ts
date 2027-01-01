@@ -65,7 +65,6 @@ test("deployment CLI rejects a branch that differs from the configured deploymen
   ).toThrow("Checked-out Git branch must match");
 });
 
-// Production runs on testnet until the mainnet Shutter key arrives, and only when the operator says so (docs/decisions.md, 2026-10-08).
 const deploy = (args: string[], extra: Record<string, string> = {}) =>
   execFileSync(
     process.execPath,
@@ -82,17 +81,12 @@ const deploy = (args: string[], extra: Record<string, string> = {}) =>
       stdio: "pipe",
     }
   );
-test("deployment CLI keeps testnet settings out of production unless --testnet is given", () => {
+test("production is mainnet-only and refuses the retired testnet switch", () => {
   expect(() => deploy(["--production", "--execute"])).toThrow("Use mainnet Shutter");
-});
-test("deployment CLI accepts testnet settings for production with --testnet", () => {
+  expect(() => deploy(["--production", "--testnet"])).toThrow("Production is mainnet-only");
   expect(() => deploy(["--production", "--testnet", "--execute"])).toThrow(
-    "Checked-out Git branch must match"
+    "Production is mainnet-only"
   );
-  expect(JSON.parse(deploy(["--production", "--testnet"]))).toMatchObject({
-    target: "production",
-    network: "testnet",
-  });
 });
 test("deployment CLI plans a mainnet rehearsal as a preview and requires mainnet settings", () => {
   expect(JSON.parse(deploy(["--mainnet"]))).toMatchObject({
@@ -105,16 +99,6 @@ test("deployment CLI plans a mainnet rehearsal as a preview and requires mainnet
   ).toThrow("Checked-out Git branch must match");
   expect(() => deploy(["--mainnet", "--production"])).toThrow("--mainnet applies only to Preview");
 });
-test("deployment CLI refuses --testnet with mainnet settings or without --production", () => {
-  expect(() =>
-    deploy(["--production", "--testnet", "--execute"], {
-      SHUTTER_MODE: "mainnet",
-      EAS_CHAIN_ID: "8453",
-    })
-  ).toThrow("Use Chiado and Base Sepolia with --testnet");
-  expect(() => deploy(["--testnet"])).toThrow("--testnet applies only to --production");
-});
-
 function upload(
   target: string,
   gitStatus = "",
@@ -143,7 +127,13 @@ function upload(
       }
     };
     child.spawnSync = (_, args) => { console.log(JSON.stringify(args)); return {status:0}; };
-    fs.mkdir = fs.writeFile = async () => {};
+    fs.mkdir = async () => {};
+    fs.writeFile = async (_, data) => {
+      const policies = JSON.parse(data).headers.flatMap(r => r.headers).filter(h => h.key === "Content-Security-Policy");
+      if (policies.length !== 2 || policies.some(p => !p.value.includes("https://shutter-api.shutter.network https://rpc.example.com") || p.value.includes("sepolia.base.org"))) {
+        throw new Error("Unexpected manual deployment CSP");
+      }
+    };
     syncBuiltinESMExports();
   `;
   const args: string[] = JSON.parse(

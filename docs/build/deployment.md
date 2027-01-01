@@ -1,5 +1,15 @@
 # Deployment
 
+## Automatic production releases
+
+Merging a reviewed PR into `main` starts Vercel’s production build. Treat every merge as a release. GitHub requires the `check` and `e2e` jobs from GitHub Actions and an up-to-date branch, including for admins. Schedule changes outside active feasts.
+
+Keep the Git integration connected to `wefa-labs/critter-crumbs` with production branch `main` and Vercel system variables enabled. Git builds check the provider, repository ID, branch and commit SHA. Set `MAINNET_NEON_HOST` only in Production to the independently verified pooled hostname of the production Neon endpoint. Never put a connection string there. Keep the wrapper’s `CC_*` inputs out of project settings.
+
+The production browser policy on `crittercrumbs.app` permits mainnet Shutter and the public Base RPC at `https://mainnet.base.org`. Other hosts use the testnet policy by default. The manual wrapper configures both rules for the selected network, including protected rehearsal builds.
+
+Before merging a schema change, plan the migration separately. The hosted build reads the exact migration ledger and checks authenticated Shutter and both Base schemas. It never migrates or registers anything. If a check fails, the previous deployment stays live. Correct the failing setting or dependency and rebuild the reviewed revision. After success, confirm the production alias, network label and browser policy. Use the recovery rules below for live feasts.
+
 ## Production origin
 
 Use `https://crittercrumbs.app` with no trailing slash for Production `APP_ORIGIN`, the local release wrapper and the Reown allowlist. Vercel redirects `www.crittercrumbs.app` to the apex. Check that the final address matches before testing sign-in. A mismatch can cause the API to reject writes with HTTP 403. Keep the protected Preview on its own exact HTTPS origin.
@@ -25,19 +35,7 @@ The public beta used Shutter on Chiado and EAS on Base Sepolia. It first deploye
 | `BASE_RPC_URL`, `VITE_BASE_RPC_URL` | `https://sepolia.base.org` |
 | `MAINNET_RPC_URL` | `https://ethereum-rpc.publicnode.com`, a free public RPC for ENS names. It sees the addresses it is asked about. |
 
-Register the two schemas on Base Sepolia from a funded Foundry keystore with `register-schemas --chain 84532 --execute` (§4). The deploy script's check refuses to deploy until both exist. Run migrations with the project's own variables, so no local environment file holds the database password:
-
-```sh
-VERCEL_ORG_ID=team_iQZzdJziDgYWjwBhWcuCWjqD VERCEL_PROJECT_ID=prj_D1SyCEWvO9SpCWY90WjPxDRKILpY vercel env run -e production -- bun run migrate
-```
-
-To deploy, use a clean checkout of `main` on a local branch, for example `live`. The deploy script reads the project's production variables the same way, so its checks see exactly what Vercel will run with:
-
-```sh
-VERCEL_ORG_ID=team_iQZzdJziDgYWjwBhWcuCWjqD VERCEL_PROJECT_ID=prj_D1SyCEWvO9SpCWY90WjPxDRKILpY VERCEL_PLAN=pro VERCEL_REGION=iad1 VERCEL_DEPLOY_BRANCH=live vercel env run -e production -- bun run deploy --production --testnet --execute
-```
-
-Without `--testnet`, the script refuses testnet settings for production.
+The former `--production --testnet` mode is retired. Use an isolated Preview for testnet work.
 
 The first deployment showed two things about the command. The upload can stop part-way with `fetch failed`. Nothing is published when it does, and running the same command again sends only the files that are missing. And the build log shows `vercel-build` running again for each of the 22 function entrypoints, after the one run for the page, so a deployment takes about four minutes to build.
 
@@ -101,18 +99,20 @@ As of December 12, 2026, the first live allocation has yet to happen. The target
 
 ### Build and check each mainnet target
 
+The hosted checks apply to every release. The local wrapper steps below are for protected rehearsals and owner-operated recovery only.
+
 Use the repository root and keep the [root build command](../../vercel.json) in force. It runs `build:hosted` with the pinned Bun binary. Only this step runs the mainnet checks. The 22 Node function builds can each invoke `vercel-build`, which builds offline. Check the protected build log for one successful preflight before admitting participants. Configure these settings independently on the selected Vercel target.
 
 - Set `SHUTTER_MODE=mainnet`, `SHUTTER_API_BASE=https://shutter-api.shutter.network`, a Gnosis chain 100 `SHUTTER_RPC_URL`, and the confirmed `SHUTTER_REGISTRY_ADDRESS`, `SHUTTER_KEY_BROADCAST_ADDRESS` and `SHUTTER_REGISTRANT_ADDRESS`.
 - Set `EAS_CHAIN_ID=8453`, the EAS address and both UIDs listed above, a private `BASE_RPC_URL`, a browser-safe Base `VITE_BASE_RPC_URL`, the public `VITE_REOWN_PROJECT_ID`, and an Ethereum `MAINNET_RPC_URL` for ENS. Keep `DEV_ENDPOINTS_ENABLED=0` and omit mock settings.
 - Use a fresh checkout of the protected branch. Confirm its tip is the reviewed commit with green CI. Before either mainnet upload the wrapper checks tracked and untracked changes, verifies `origin` points to `wefa-labs/critter-crumbs` on GitHub and compares `HEAD` with the live branch using `git ls-remote`. A missing or unreachable branch stops the upload. This comparison depends on restricting who can update the branch.
 - Locally set the matching `VERCEL_DEPLOY_BRANCH`, team and project IDs, `VERCEL_PLAN=pro` and region. Supply only the public origin, EAS settings, Shutter mode and API origin, browser Base RPC, dev flag and `MAINNET_NEON_HOST` (the intended pooled hostname alone). Do not pull Secrets locally.
-- Run the full check and build. After authorization, `bun run deploy --mainnet --execute` uploads Preview. The wrapper supplies the GitHub branch metadata and public expectations using [Vercel CLI build variables](https://vercel.com/docs/cli/deploy). The protected build compares those with its actual environment, reads the migration ledger, authenticates Shutter and verifies its finalized eon key, then checks both Base schemas before building the page. A failure blocks publication. Never bypass the wrapper or set its `CC_*` expectations as project variables.
+- Run the full check and build. After authorization, `bun run deploy --mainnet --execute` uploads Preview. The wrapper supplies the GitHub branch metadata and public expectations using [Vercel CLI build variables](https://vercel.com/docs/cli/deploy). The protected build compares those with its actual environment, reads the migration ledger, authenticates Shutter and verifies its finalized eon key, then checks both Base schemas before building the page. A failure blocks publication. For manual uploads, always use the wrapper. Keep its `CC_*` expectations out of project variables.
 - Check the actual domain, origin protections, disabled dev routes, CSP and Reown pairing. Run the [synthetic rehearsal](rehearsal.md) with the intended contributors. A green build alone cannot prove timed key release.
 
 ### Production and recovery
 
-For the first launch only, use a separate empty migrated production database after rehearsal. For later updates, preserve the production database, session secret and Shutter configuration. Use production-only `PRODUCTION_DATABASE_URL`, `PRODUCTION_SESSION_SECRET` and `SHUTTER_API_KEY`. Keep previous deployment IDs and preserve testnet data. Afo alone runs `bun run deploy --production --execute` from the reviewed release branch. Verify the final origin is `https://crittercrumbs.app`, confirm “Live · Mainnet”, then test sign-in and a saved change before admitting participants.
+For the first launch only, use a separate empty migrated production database after rehearsal. For later updates, preserve the production database, session secret and Shutter configuration. Use production-only `PRODUCTION_DATABASE_URL`, `PRODUCTION_SESSION_SECRET` and `SHUTTER_API_KEY`. Keep previous deployment IDs and preserve testnet data. For manual recovery only, Afo runs `bun run deploy --production --execute` from the reviewed release branch. Verify the final origin is `https://crittercrumbs.app`, confirm “Live · Mainnet”, then test sign-in and a saved change before admitting participants.
 
 Before a real feast opens, Afo can restore the prior deployment with its original settings. Once a live registration exists, pause new activity and recover with a compatible mainnet build, the same database, session secret and Shutter deployment. Never point an active feast at testnet or reset its registration. Keep results within the burrow. Payments happen separately.
 
