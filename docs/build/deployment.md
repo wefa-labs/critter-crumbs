@@ -74,7 +74,7 @@ Nothing signed in was part of these checks. The solo smoke feast in the [run she
 
 The upload sends every tracked file, documents included. On 17 October it was 88.2 MB and stopped at 66.1 MB with `fetch failed`; the same command then sent the missing 6.9 MB. On 18 October Vercel already held everything else, so it sent 134.8 KB and went through the first time.
 
-The Vercel project's Git connection still points at the old `Oba-One/critter-crumbs` repository, so pushes to `wefa-labs/critter-crumbs` do not deploy. Leave it that way until the CSP origins are generated in CI (§5).
+During the testnet period Vercel pointed at the former repository. The [current production integration](#automatic-production-releases) tracks `wefa-labs/critter-crumbs`.
 
 ### What the Shutter team told us, and what the adapter does
 
