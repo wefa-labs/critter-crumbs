@@ -84,25 +84,98 @@ const database =
 test("a pending migration blocks publication before the network checks", async () => {
   await expect(checkHosted(preview, database(ledger.slice(1)))).rejects.toThrow("migration");
 });
+const { REHEARSAL_DATABASE_URL, REHEARSAL_SESSION_SECRET, ...common } = preview;
+const production = {
+  ...common,
+  VERCEL_ENV: "production",
+  CC_MAINNET_TARGET: "production",
+  VERCEL_GIT_COMMIT_REF: "main",
+  CC_EXPECTED_BRANCH: "main",
+  APP_ORIGIN: "https://crittercrumbs.app",
+  CC_EXPECTED_ORIGIN: "https://crittercrumbs.app",
+  CC_EXPECTED_NEON_HOST: "ep-production-pooler.us-east-1.aws.neon.tech",
+  PRODUCTION_DATABASE_URL: REHEARSAL_DATABASE_URL.replace("ep-preview", "ep-production"),
+  PRODUCTION_SESSION_SECRET: REHEARSAL_SESSION_SECRET.replace("preview", "production"),
+};
+
+const gitProduction: NodeJS.ProcessEnv = {
+  ...Object.fromEntries(Object.entries(production).filter(([name]) => !name.startsWith("CC_"))),
+  VERCEL_GIT_PROVIDER: "github",
+  VERCEL_GIT_REPO_ID: "1352046557",
+  VERCEL_GIT_COMMIT_SHA: "a".repeat(40),
+  MAINNET_NEON_HOST: production.CC_EXPECTED_NEON_HOST,
+};
+
+test.each([
+  { VERCEL_GIT_COMMIT_REF: "feature" },
+  { VERCEL_ENV: "preview" },
+  { VERCEL_GIT_PROVIDER: "gitlab" },
+  { VERCEL_GIT_REPO_ID: "42" },
+  { VERCEL_GIT_COMMIT_SHA: "" },
+  { MAINNET_NEON_HOST: "" },
+  {
+    MAINNET_NEON_HOST: "db.example.org",
+    PRODUCTION_DATABASE_URL: "postgres://member@db.example.org/group",
+  },
+  { VITE_BASE_RPC_URL: "https://member:fixture@mainnet.base.org" },
+  { MAINNET_NEON_HOST: preview.CC_EXPECTED_NEON_HOST },
+  { APP_ORIGIN: "https://www.crittercrumbs.app" },
+  { VITE_BASE_RPC_URL: "https://sepolia.base.org" },
+  { SHUTTER_API_BASE: "https://shutter-api.chiado.staging.shutter.network" },
+  { SHUTTER_MODE: "chiado", EAS_CHAIN_ID: "84532" },
+  { CC_EXPECTED_BRANCH: "main" },
+])("rejects invalid production Git inputs before contacting services (%#)", async (changes) => {
+  await expect(checkHosted({ ...gitProduction, ...changes }, noConnection)).rejects.toThrow(
+    "configuration"
+  );
+});
+test("Git builds block on an incomplete ledger and missing Base schemas", async () => {
+  await expect(checkHosted(gitProduction, database(ledger.slice(1)))).rejects.toThrow("migration");
+  await expect(
+    checkHosted(gitProduction, database(), (args) => {
+      if (args.includes("--check")) throw new Error("missing");
+    })
+  ).rejects.toThrow("Base schemas");
+});
+test("ordinary testnet previews skip mainnet checks", async () => {
+  await checkHosted(
+    { VERCEL_ENV: "preview", SHUTTER_MODE: "chiado", EAS_CHAIN_ID: "84532" },
+    noConnection
+  );
+});
+test("production and preview use separate browser network policies", async () => {
+  const {
+    headers,
+  }: {
+    headers: { headers: { key: string; value: string }[]; has?: unknown; missing?: unknown }[];
+  } = JSON.parse(await readFile("vercel.json", "utf8"));
+  const policies = headers.filter((r) =>
+    r.headers.some((h) => h.key === "Content-Security-Policy")
+  );
+  expect(policies).toHaveLength(2);
+  const live = policies[0]!,
+    dev = policies[1]!;
+  expect(live.has).toEqual([{ type: "host", value: "crittercrumbs.app" }]);
+  expect(dev.missing).toEqual(live.has);
+  expect(live.headers[0]!.value).toContain(
+    "https://shutter-api.shutter.network https://mainnet.base.org"
+  );
+  expect(dev.headers[0]!.value).toContain(
+    "https://shutter-api.chiado.staging.shutter.network https://sepolia.base.org"
+  );
+  expect(
+    live.headers[0]!.value.replace(
+      "https://shutter-api.shutter.network https://mainnet.base.org",
+      "https://shutter-api.chiado.staging.shutter.network https://sepolia.base.org"
+    )
+  ).toBe(dev.headers[0]!.value);
+});
 test("both hosted targets run authenticated Shutter and read-only Base checks", async () => {
-  const { REHEARSAL_DATABASE_URL, REHEARSAL_SESSION_SECRET, ...common } = preview;
-  const production = {
-    ...common,
-    VERCEL_ENV: "production",
-    CC_MAINNET_TARGET: "production",
-    VERCEL_GIT_COMMIT_REF: "main",
-    CC_EXPECTED_BRANCH: "main",
-    APP_ORIGIN: "https://crittercrumbs.app",
-    CC_EXPECTED_ORIGIN: "https://crittercrumbs.app",
-    CC_EXPECTED_NEON_HOST: "ep-production-pooler.us-east-1.aws.neon.tech",
-    PRODUCTION_DATABASE_URL: REHEARSAL_DATABASE_URL.replace("ep-preview", "ep-production"),
-    PRODUCTION_SESSION_SECRET: REHEARSAL_SESSION_SECRET.replace("preview", "production"),
-  };
   const alias = "https://www.crittercrumbs.app";
   await expect(
     checkHosted({ ...production, APP_ORIGIN: alias, CC_EXPECTED_ORIGIN: alias }, noConnection)
   ).rejects.toThrow("configuration");
-  for (const env of [preview, production]) {
+  for (const env of [preview, production, gitProduction]) {
     const checks: string[][] = [];
     await checkHosted(env, database(), (args) => {
       checks.push(args);
