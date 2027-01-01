@@ -91,7 +91,10 @@ test("a failed batch, active feast and competing stale plans cannot partially mi
     await db.query("create table burrows (id integer primary key)");
     await db.query("insert into burrows values (7)");
     await db.query(
-      "create table feasts(status text, scattering_ends_at timestamptz, closed_at timestamptz, shutter_decryption_key bytea, shutter_registration_started_at timestamptz, shutter_registration_state jsonb)"
+      `create table feasts(
+        status text, scattering_ends_at timestamptz, closed_at timestamptz,
+        shutter_decryption_key bytea, shutter_registration_started_at timestamptz, shutter_registration_state jsonb
+      )`
     );
     await db.query("insert into feasts(status) values ('open')");
     await expect(applyPlan(db, plan, applied)).rejects.toThrow(/active feast/i);
