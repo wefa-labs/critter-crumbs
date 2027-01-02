@@ -28,6 +28,11 @@ jobs:
       - run: bun --version
       - run: node --version
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Migration dry run
+        if: github.event_name == 'pull_request'
+        env:
+          MIGRATION_BASE: ${{ github.event.pull_request.base.sha }}
+        run: bun run migrations:plan
       - run: bun run check
       - run: bun run vercel-build
 

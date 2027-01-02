@@ -8,13 +8,46 @@ Keep the Git integration connected to `wefa-labs/critter-crumbs` with production
 
 The production browser policy on `crittercrumbs.app` permits mainnet Shutter and the public Base RPC at `https://mainnet.base.org`. Other hosts use the testnet policy by default. The manual wrapper configures both rules for the selected network, including protected rehearsal builds.
 
-Before merging a schema change, plan the migration separately. The hosted build reads the exact migration ledger and checks authenticated Shutter and both Base schemas. It never migrates or registers anything. If a check fails, the previous deployment stays live. Correct the failing setting or dependency and rebuild the reviewed revision. After success, confirm the production alias, network label and browser policy. Use the recovery rules below for live feasts.
+## Automatic additive migrations
+
+The required GitHub Actions **check** job runs `bun run migrations:plan` on pull requests. Read the job summary for the proposed SQL relative to the exact base commit. The command uses disposable PGlite and never contacts production. Locally, fetch `origin/main` first. The report predicts the PR’s changes. Production separately checks its live ledger, so a failed deployment can leave earlier files pending.
+
+Append one numbered file per operation in `db/migrations`, starting at `0011`. Use four digits, an underscore and a lowercase descriptive name. Never edit an existing migration. The original ten files have a pinned combined SHA-256 digest. The first automatic addition also adds a nullable checksum column to the ledger. Each subsequent file, including the first addition, records a SHA-256 checksum in the same transaction.
+
+Allowed examples, one statement per file:
+
+```sql
+CREATE TABLE gardens (id uuid PRIMARY KEY, label text);
+```
+
+```sql
+ALTER TABLE gardens ADD COLUMN season text CHECK (season IN ('spring','summer'));
+```
+
+Use simple identifiers and built-in text, boolean, integer, bigint, uuid, date, timestamptz or jsonb types. Only a new table can declare a column primary key. Existing tables only accept nullable columns without defaults. The optional text check can reference only that new column. A check can scan existing rows. The planner rejects comments, multiple statements, arbitrary expressions, indexes, backfills and destructive SQL. Stop for a separately reviewed migration strategy if a change falls outside this grammar. Check the old and new app against the expanded schema before merging.
+
+### One-time production setup
+
+A deploy with no pending changes never opens a writer or calls Neon’s management API. A pending change stops before writing unless all checks pass.
+
+1. In the production Neon project, confirm the production branch, pooled endpoint, database and application role. Enable at least 24 hours of history. Rehearse recovery into a separate branch using synthetic data. The recovery check pins the current project and branch IDs in `db/additive.ts`. A move requires review.
+2. Create a dedicated login named `cc_migrator` with an independent password. Give it database connect and public schema usage/create, ledger ownership or equivalent owner membership, and ownership rights only on tables it must alter. It needs read access to the feast guard columns and permission for a SHARE lock on feasts. Configure the migrator’s default privileges in public so the application role gets SELECT, INSERT, UPDATE and DELETE on newly created tables. Do not give the runtime role membership in the migrator role. Review existing ownership separately. No superuser or role administration rights are needed.
+3. In Vercel, add **Sensitive** variables scoped only to **Production**. Set `PRODUCTION_MIGRATION_URL` to the migrator connection on the exact runtime pooled host and database. Require `?sslmode=require` with optional `&channel_binding=require`. Set `NEON_RECOVERY_API_KEY` to a dedicated, narrowly scoped Neon token with read access to project history settings, the endpoint and historical branch schema. Never paste secrets into chat, logs, Git, CLI arguments, Preview or client variables. Vercel production variables are accessible to trusted server code too. Restrict project access and rotate both credentials when access changes.
+4. Keep production writes disabled by leaving either setting absent until ready. Verify setup on an isolated equivalent database before relying on it. Preview builds and the manual wrapper cannot run automatic migrations.
+
+### Failure and recovery
+
+Only the validated Git production build runs the writer. Shutter and Base must pass first. The build checks the Neon history window and reads the historical schema at the current WAL position. It logs the branch and LSN for recovery. This point expires with the history window and is not a permanent backup.
+
+The migration batch takes nonwaiting locks on the ledger and feast table, rechecks history and blocks active feasts, pending registrations and unreleased keys. Other lock waits are limited to three seconds and each SQL statement to fifteen seconds. The database commits the whole pending batch or none of it. The application connection then verifies the ledger. A blocked build requires a fresh deployment once the cause is resolved. Never seed production.
+
+If a later build step fails, leave compatible additions in place. If data repair is needed, pause new activity, restore to a separate branch at the recorded LSN and reconcile later writes before any cutover. Never automatically rewind the live database. Keep the production session secret and Shutter configuration intact.
 
 ## Production origin
 
 Use `https://crittercrumbs.app` with no trailing slash for Production `APP_ORIGIN`, the local release wrapper and the Reown allowlist. Vercel redirects `www.crittercrumbs.app` to the apex. Check that the final address matches before testing sign-in. A mismatch can cause the API to reject writes with HTTP 403. Keep the protected Preview on its own exact HTTPS origin.
 
-For a mainnet update, follow [the mainnet checks](#build-and-check-each-mainnet-target) and [production recovery instructions](#production-and-recovery). Keep the existing database and session secret. Before publishing the API, compare `SELECT name FROM schema_migrations ORDER BY name` with `db/migrations`. The elemental home release requires `0010_burrow_home.sql`. For pending migrations, verify the target endpoint and securely inject only that target’s connection as `DATABASE_URL` into an isolated migration process. Run `bun run migrate` once, serially, and recheck the ledger. Never seed production.
+For a mainnet update, follow [automatic additive migrations](#automatic-additive-migrations), [the mainnet checks](#build-and-check-each-mainnet-target) and [production recovery instructions](#production-and-recovery). Keep the existing database and session secret. Never seed production.
 
 ## Production on testnet
 

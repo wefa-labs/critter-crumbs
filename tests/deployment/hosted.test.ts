@@ -1,5 +1,10 @@
+import { baseline, loadPlan } from "../../db/additive.js";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createPGliteDatabase } from "../../db/pglite.js";
+import { migrateDatabase } from "../../db/migrate.js";
 import { expect, test } from "vitest";
-import { readdir, readFile } from "node:fs/promises";
+import { copyFile, mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
 import { ballotSchema, resultSchema, schemaUID } from "@critter-crumbs/core";
 import { checkHosted } from "../../scripts/deployment/hosted.js";
 
@@ -69,16 +74,18 @@ test.each([
   ).rejects.toThrow("configuration");
 });
 
-const ledger = (await readdir("db/migrations"))
-  .filter((name) => name.endsWith(".sql"))
-  .map((name) => ({ name }));
+const ledger = (await loadPlan("db/migrations")).map(({ name, checksum }, i) => ({
+  name,
+  checksum: i < baseline ? null : checksum,
+}));
 const database =
   (rows = ledger) =>
   () => ({
     async query(sql: string) {
-      expect(sql).toBe("select name from schema_migrations");
+      expect(sql).toContain("from public.schema_migrations");
       return rows;
     },
+    batch: noConnection,
     async close() {},
   });
 test("a pending migration blocks publication before the network checks", async () => {
@@ -194,3 +201,92 @@ test("both hosted targets run authenticated Shutter and read-only Base checks", 
     ).rejects.toThrow(/^Mainnet Shutter check failed\.$/);
   }
 });
+
+test("only verified Git production opens the writer, and only after a successful recovery probe", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "cc-plan-"));
+  const db = await createPGliteDatabase();
+  try {
+    for (const { name } of ledger.slice(0, baseline))
+      await copyFile(join("db/migrations", name), join(dir, name));
+    await migrateDatabase(db, dir);
+    await writeFile(
+      join(dir, "0011_labels.sql"),
+      "create table labels (id uuid primary key, label text);"
+    );
+    await writeFile(join(dir, "0012_detail.sql"), "alter table labels add column detail text;");
+    const runtime = {
+      ...db,
+      close: async () => {},
+      query: async (sql: string) =>
+        sql.includes("pg_current_wal_lsn") ? [{ lsn: "0/ABCD" }] : db.query(sql),
+    };
+    let writes = 0,
+      probes = 0;
+    const uri =
+      "postgresql://cc_migrator:fixture@ep-production-pooler.us-east-1.aws.neon.tech/group?sslmode=require";
+    const connect = (url: string) => {
+      if (url === uri) {
+        writes++;
+        return runtime;
+      }
+      return runtime;
+    };
+    const recover: typeof fetch = async () => {
+      probes++;
+      return Response.json({
+        project: { history_retention_seconds: 86400 },
+        endpoint: { id: "ep-production", branch_id: "br-holy-block-aw8utul7" },
+        sql: "CREATE TABLE public.schema_migrations",
+      });
+    };
+    const env = {
+      ...gitProduction,
+      PRODUCTION_MIGRATION_URL: uri,
+      NEON_RECOVERY_API_KEY: "fixture",
+    };
+    const check = (input: NodeJS.ProcessEnv) => checkHosted(input, connect, () => {}, dir, recover);
+    for (const manual of [preview, production])
+      await expect(check(manual)).rejects.toThrow("migration");
+    await expect(check(gitProduction)).rejects.toThrow("migration credentials");
+    await expect(
+      checkHosted(
+        env,
+        connect,
+        () => {
+          throw Error();
+        },
+        dir,
+        recover
+      )
+    ).rejects.toThrow("Shutter");
+    expect(probes).toBe(0);
+    await expect(
+      checkHosted(
+        env,
+        connect,
+        () => {},
+        dir,
+        async () => new Response(null, { status: 403 })
+      )
+    ).rejects.toThrow("recovery");
+    expect(writes).toBe(0);
+    await db.query("create role member");
+    await expect(check(env)).rejects.toThrow("migration transaction");
+    expect(await db.query("select name from schema_migrations")).toHaveLength(10);
+    await db.query(
+      "alter default privileges in schema public grant select, insert, update, delete on tables to member"
+    );
+    await check(env);
+    expect(writes).toBe(2);
+    expect(probes).toBe(6);
+    await check(gitProduction);
+    expect(writes).toBe(2);
+    expect(await db.query("select detail from labels")).toEqual([]);
+    await writeFile(join(dir, "0012_detail.sql"), "alter table labels add column changed text;");
+    await expect(check(env)).rejects.toThrow("migration");
+    expect(writes).toBe(2);
+  } finally {
+    await db.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+}, 30000);

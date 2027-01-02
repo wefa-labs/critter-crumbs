@@ -1,13 +1,22 @@
 import { execFileSync } from "node:child_process";
-import { readdir } from "node:fs/promises";
+import {
+  applyPlan,
+  ledgerQuery,
+  loadPlan,
+  pendingPlan,
+  verifyRecovery,
+  writeConnection,
+} from "../../db/additive.js";
 import { createNeonDatabase, deploymentStorage, type Database } from "@critter-crumbs/api";
 import { ballotSchema, resultSchema, schemaUID } from "@critter-crumbs/core";
 
 export async function checkHosted(
   env: NodeJS.ProcessEnv,
-  connect: (url: string) => Pick<Database, "query" | "close"> = createNeonDatabase,
+  connect: (url: string) => Database = createNeonDatabase,
   run: (args: string[]) => void = (args) =>
-    execFileSync(process.execPath, args, { env, stdio: "pipe" })
+    execFileSync(process.execPath, args, { env, stdio: "pipe" }),
+  directory = "db/migrations",
+  request: typeof fetch = fetch
 ) {
   if (
     env.VERCEL_ENV !== "production" &&
@@ -72,25 +81,37 @@ export async function checkHosted(
     )
       throw new Error();
     stage = "migration";
+    const plan = await loadPlan(directory);
     const db = connect(DATABASE_URL);
     try {
-      const files = (await readdir("db/migrations")).filter((name) => /^\d+_.+\.sql$/.test(name));
-      const applied = new Set(
-        (await db.query("select name from schema_migrations")).map((row) => row.name)
-      );
-      if (
-        !files.length ||
-        files.length !== applied.size ||
-        files.some((name) => !applied.has(name))
-      )
-        throw new Error();
+      const rows = await db.query(ledgerQuery);
+      const pending = pendingPlan(plan, rows);
+      if (pending.length && !git) throw Error();
+      stage = "Shutter";
+      run([".scratch/server/scripts/check-shutter.js"]);
+      stage = "Base schemas";
+      run([".scratch/server/scripts/register-schemas.js", "--chain", "8453", "--check"]);
+      if (pending.length) {
+        stage = "migration credentials";
+        const url = writeConnection(DATABASE_URL, required("PRODUCTION_MIGRATION_URL"));
+        const token = required("NEON_RECOVERY_API_KEY");
+        stage = "recovery";
+        const [point] = await db.query("select pg_current_wal_lsn()::text as lsn");
+        await verifyRecovery(url, token, String(point?.lsn), request);
+        stage = "migration transaction";
+        const writer = connect(url);
+        try {
+          await applyPlan(writer, plan, rows, decodeURIComponent(new URL(DATABASE_URL).username));
+        } finally {
+          await writer.close();
+        }
+        stage = "migration verification";
+        if (pendingPlan(plan, await db.query(ledgerQuery)).length) throw Error();
+      }
+      console.log("Automatic migrations applied:", pending.length);
     } finally {
       await db.close();
     }
-    stage = "Shutter";
-    run([".scratch/server/scripts/check-shutter.js"]);
-    stage = "Base schemas";
-    run([".scratch/server/scripts/register-schemas.js", "--chain", "8453", "--check"]);
     console.log("Mainnet storage, authenticated Shutter and both Base schemas verified.");
   } catch {
     // Driver errors can contain connection strings and authenticated request details.
