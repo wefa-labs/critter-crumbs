@@ -132,7 +132,7 @@ Playwright's WebKit plays the app's sound aloud: silence it in WebKit runs. A fa
 | A blank game frame in e2e | A lapse `watchGameScreen` records | The trace of the failing spec |
 
 ### Evidence map
-routes → `api/` (one-line Vercel exports) → `packages/api/src/api.ts`; migrations → `db/migrations/`; copy → `packages/shared/src/copy.ts`; feel constants → `packages/shared/src/feel.ts`; the world → `packages/app/src/world/`
+routes → `vercel.json` rewrites → `api/index.ts` (the one Vercel function) → `packages/api/src/api.ts`; migrations → `db/migrations/`; copy → `packages/shared/src/copy.ts`; feel constants → `packages/shared/src/feel.ts`; the world → `packages/app/src/world/`
 
 ### Telemetry
 none: no analytics and no telemetry is a product rule.

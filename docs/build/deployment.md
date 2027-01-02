@@ -134,7 +134,7 @@ As of December 12, 2026, the first live allocation has yet to happen. The target
 
 The hosted checks apply to every release. The local wrapper steps below are for protected rehearsals and owner-operated recovery only.
 
-Use the repository root and keep the [root build command](../../vercel.json) in force. It runs `build:hosted` with the pinned Bun binary. Only this step runs the mainnet checks. The 22 Node function builds can each invoke `vercel-build`, which builds offline. Check the protected build log for one successful preflight before admitting participants. Configure these settings independently on the selected Vercel target.
+Use the repository root and keep the [root build command](../../vercel.json) in force. It runs `build:hosted` with the pinned Bun binary. Only this step runs the mainnet checks. The Node function build invokes `vercel-build` once more, which builds offline. Check the protected build log for one successful preflight before admitting participants. Configure these settings independently on the selected Vercel target.
 
 - Set `SHUTTER_MODE=mainnet`, `SHUTTER_API_BASE=https://shutter-api.shutter.network`, a Gnosis chain 100 `SHUTTER_RPC_URL`, and the confirmed `SHUTTER_REGISTRY_ADDRESS`, `SHUTTER_KEY_BROADCAST_ADDRESS` and `SHUTTER_REGISTRANT_ADDRESS`.
 - Set `EAS_CHAIN_ID=8453`, the EAS address and both UIDs listed above, a private `BASE_RPC_URL`, a browser-safe Base `VITE_BASE_RPC_URL`, the public `VITE_REOWN_PROJECT_ID`, and an Ethereum `MAINNET_RPC_URL` for ENS. Keep `DEV_ENDPOINTS_ENABLED=0` and omit mock settings.
@@ -198,7 +198,7 @@ Automatic Neon/Vercel preview branching can come later. Verify which Neon projec
 
 Import `wefa-labs/critter-crumbs`; keep the repository root. Most of the values below are already declared in `vercel.json`: let Vercel read that file instead of entering duplicate dashboard overrides. Check the root and Node major, then choose the project-specific region and environment variables.
 
-The root is the deployment boundary for both the Vercel route exports in `api/` and the workspaces under `packages/`. All server implementation now lives in `packages/api/src`, exposed through `@critter-crumbs/api`; root routes only re-export its default handler. The app, core and shared code remain sibling workspaces. Choosing `packages/app` would change that boundary and leave the current top-level function routes outside it. A workspace layout does not require each package to be a separate Vercel project.
+The root is the deployment boundary for both the Vercel route exports in `api/` and the workspaces under `packages/`. All server implementation now lives in `packages/api/src`, exposed through `@critter-crumbs/api`; `api/index.ts` only re-exports its default handler. The app, core and shared code remain sibling workspaces. Choosing `packages/app` would change that boundary and leave the top-level function outside it. A workspace layout does not require each package to be a separate Vercel project.
 
 The custom install command pins and verifies Bun 1.4.2 and disables dependency install scripts. The custom build compiles the shared/core workspaces before building Vite; `dist` is the resulting static output. These are repository build requirements that a generic framework default does not capture. The Other preset avoids selecting an independent framework build at the root. Node 22 follows the current toolchain contract; region alignment reduces API/database latency.
 
@@ -214,7 +214,21 @@ The custom install command pins and verifies Bun 1.4.2 and disables dependency i
 
 The committed install/build/output settings are authoritative. Vercel manages Node patch versions; local verification uses 22.22.1 and Bun 1.4.2. [Build configuration](https://vercel.com/docs/builds/configure-a-build), [Node versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 
-**Plan decision:** the current plain API layout has 22 function entrypoints; Hobby permits 12. Current deployment tooling therefore requires Pro. If using Hobby, consolidate API packaging in a separate reviewed change before deployment. No paid plan has been selected or purchased here. [Function limits](https://vercel.com/docs/functions/runtimes)
+**Plan decision:** the API is one function, `api/index.ts`, within Hobby's limit of 12. Vercel counts one per source file under `api/`, so a second file there adds a second function. [Function limits](https://vercel.com/docs/functions/runtimes#functions-created-per-deployment)
+
+The count was not the only obstacle to Hobby. A Hobby team [cannot connect a repository owned by a GitHub organization](https://vercel.com/docs/limits), which rules out the current Git releases and PR previews, and Hobby is for [personal or non-commercial use](https://vercel.com/legal/terms). Production stays on the existing Pro team and the deployment wrapper still requires `VERCEL_PLAN=pro`. No plan was bought or changed for this.
+
+### API routing and rollback
+
+`vercel.json` rewrites each API path to `/api`. To add a route, add its handler in `packages/api/src/api.ts` and its rewrite; the API tests fail without the rewrite. Unlisted paths keep Vercel's own 404.
+
+Before merging a change to this routing, open the PR's protected Preview signed in to Vercel but not to the app. A JSON 503 means the Preview lacks its server settings and proves nothing.
+
+- `/api/me` returns a JSON 401;
+- `/api/feasts/00000000-0000-4000-8000-000000000001` returns a JSON 404, which shows that the function reads the original path (a 400 means it does not);
+- `/api/unfiled` returns Vercel's plain 404.
+
+If production misroutes after a merge, Afo restores the previous deployment in Vercel, then the merge is reverted in a normal PR. Packaging has no migration, variable or cookie change, so the two layouts can replace each other on the same database and session secret.
 
 For a stable staging URL, set `APP_ORIGIN` to its exact HTTPS origin without a trailing slash. When a Vercel preview has no explicit origin, use its unique deployment URL, which the server reads from `VERCEL_URL`. Production requires an explicit origin. [Branch-specific variables](https://vercel.com/docs/environment-variables)
 

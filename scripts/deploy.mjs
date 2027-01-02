@@ -79,7 +79,7 @@ else {
     throw new Error("Hosted dev endpoints must be disabled.");
   if (required("VERCEL_PLAN") !== "pro")
     throw new Error(
-      "The current API exceeds Hobby function limits. A reviewed packaging change is required for Hobby."
+      "This wrapper supports the existing Pro team only. See the plan decision in docs/build/deployment.md."
     );
   const region = required("VERCEL_REGION");
   if (!/^[a-z]{3}[1-9]$/.test(region))

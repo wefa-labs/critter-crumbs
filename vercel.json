@@ -10,6 +10,46 @@
   ],
   "rewrites": [
     {
+      "source": "/api/me",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/session",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/session/nonce",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/burrows",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/burrows/:id",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/burrows/:id/:action(feasts|join|leave|members|removals)",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/feasts/:id",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/feasts/:id/:action(ballots|cancel|extend|key|open|result-attestation)",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/feasts/:id/statements/:targetId",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/dev/:control(config|release-key|seed|time)",
+      "destination": "/api"
+    },
+    {
       "source": "/favicon.ico",
       "destination": "/icons/favicon.ico"
     },

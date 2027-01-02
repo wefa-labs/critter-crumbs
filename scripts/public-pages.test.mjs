@@ -70,5 +70,6 @@ test("the production build and Vercel routes expose only the three public pages 
       `Missing noindex response header for ${path}`
     );
   }
-  assert.equal(rewrite("/api/session/nonce"), undefined);
+  assert.equal(rewrite("/api/session/nonce"), "/api");
+  assert.equal(rewrite("/api/unfiled"), undefined);
 });

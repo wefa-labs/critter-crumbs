@@ -28,7 +28,7 @@ import {
   type Timelock,
 } from "@critter-crumbs/core";
 import { createApi, type ApiDependencies } from "@critter-crumbs/api";
-import { routeFileCheck } from "./route-files.js";
+import { routeCheck } from "./routes.js";
 export const apiTestTimeout = process.env.CC_API_DATABASE === "neon" ? 180000 : 30000;
 export const testAccount = (n: number) =>
   createLocalAccount(`0x${n.toString(16).padStart(64, "0")}`);
@@ -54,7 +54,7 @@ export async function apiHarness(
       }),
     ...options,
   };
-  const routes = routeFileCheck(),
+  const routes = routeCheck(),
     api = routes.through(createApi(dependencies));
   async function signedRequest(n = 1) {
     const account = testAccount(n),

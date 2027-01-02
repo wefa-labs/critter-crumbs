@@ -388,7 +388,7 @@ All under `/api`, Vercel Functions on the Node runtime, JSON in and out, `server
 | `GET /feasts/:id/key` | member, after close | Cached decryption key; `503 err.keyUnreachable` with `Retry-After` while Shutter has not released it |
 | `POST /feasts/:id/result-attestation` | member, after close, public feasts | Record `{ txHash, attester }` after verifying the tx on Base |
 | `GET /dev/config`, `POST /dev/seed`, `POST /dev/time`, `POST /dev/release-key` | dev only | §14; `config` tells the browser whether the rehearsal accounts may be offered. Once a seed or `time` has moved the server's clock, every reply of that mock server says by how much (`X-Dev-Clock-Offset`, milliseconds), and the client leaves it out of its clock-skew check, so `err.clockSkew` stays about the device's own clock |
-| `POST /dev/result-transaction` | dev only, local API only | Stands in for the Base transaction when a result is recorded in the local rehearsal. Only `scripts/local-api.ts` can answer it, so it has no route file |
+| `POST /dev/result-transaction` | dev only, local API only | Stands in for the Base transaction when a result is recorded in the local rehearsal. Only `scripts/local-api.ts` can answer it, so it has no rewrite |
 
 Validation is a hand-written set of small parsers in `/src/shared/validate.ts` (no schema library). A display name and an option name are 1 to 16 Unicode code points once trimmed (`MAX_NAME_LENGTH`; `docs/decisions.md`, 2026-11-03); the limit applies to new saves, so names stored under the earlier limit of 80 stay as they are, with no database constraint and nothing migrated. Every write is wrapped in a transaction; every phase gate calls `phaseAt(feast, serverNow)`.
 
@@ -396,7 +396,7 @@ Validation is a hand-written set of small parsers in `/src/shared/validate.ts` (
 
 **Neon Postgres via the Vercel Marketplace (T1).** Checked 2026-09-02: Vercel's first-party storage is Blob and Global Config; KV and Postgres were sunset in favour of Marketplace providers (Upstash for Redis, Neon for Postgres). The data here is relational (burrows → members → feasts → targets, statements, ballots, participants) and must be retained indefinitely (R17); Postgres fits and a KV store would re-invent it. Ciphertexts are under 1 KB, so Vercel Blob is not needed; if a future payload grows past a few KB, ballots move to Blob with the row keeping the pointer. Provision with `vercel install neon`; the driver is `@neondatabase/serverless` over HTTP (no connection pool to manage in functions).
 
-**Vercel Functions**: Node.js runtime, one function per route file under `/api`, region pinned next to the Neon branch. Every path the handler answers needs its route file: for any other `/api` path Vercel answers with a 404 of its own and the handler is never asked. The API tests fail on an answer from a path that has none (`tests/api/route-files.ts`). `vercel.json` sets the headers of §2. Preview deployments per branch; the production project is the rehearsal and October deployment.
+**Vercel Functions**: Node.js runtime, one function (`api/index.ts`), region pinned next to the Neon branch. `vercel.json` rewrites each path the handler answers to `/api`, and the function still reads the original path. For any unlisted path below `/api`, Vercel answers with a 404 of its own and the handler is never asked. The API tests fail on an answer from a path that has no rewrite (`tests/api/routes.ts`). `vercel.json` sets the headers of §2. Preview deployments per branch; the production project is the rehearsal and October deployment.
 
 The Vite build emits public HTML for `/`, `/how-it-works`, and `/how-it-works/why`. Each response includes a page description, canonical URL, share card, and readable content before JavaScript runs. The sitemap lists these three URLs. Vercel serves the other app routes from a shell with generic share metadata and `noindex`. It also sends `X-Robots-Tag: noindex` on burrow and feast URLs. The crawler rules let search engines read those directives.
 
@@ -432,8 +432,7 @@ critter-crumbs/
 ├── LICENSE-MIT               MIT grant; copyright holder WEFA LLC
 ├── LICENSE-WEFA              reserved generator, art, audio and branding
 ├── docs/                     01–04, explorations/, decisions.md
-├── api/                      one-line Vercel route exports from @critter-crumbs/api
-│   └── session/…  me.ts  burrows/…  feasts/…  dev/…
+├── api/index.ts              the one Vercel function, exported from @critter-crumbs/api
 ├── db/migrations/0001_init.sql …
 ├── packages/
 │   ├── shared/src/           types, copy IDs, constants, validators — owned by both agents
