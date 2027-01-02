@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { ApiReply } from "@critter-crumbs/api";
-import { routeFileFor, routeFileCheck } from "./route-files.js";
+import { functionFiles, rewriteFor, routeCheck } from "./routes.js";
 import { apiHarness, apiTestTimeout } from "./support.js";
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -10,15 +10,19 @@ const answering = (status: number) => async (): Promise<ApiReply> => ({
   body: {},
 });
 
+test("the API deploys as one function", () => {
+  expect(functionFiles).toEqual(["api/index.ts"]);
+});
+
 test.each([
-  ["/api/me", "api/me.ts"],
-  ["/api/burrows", "api/burrows/index.ts"],
-  [`/api/burrows/${id}`, "api/burrows/[id]/index.ts"],
-  [`/api/burrows/${id}/removals`, "api/burrows/[id]/removals.ts"],
-  [`/api/feasts/${id}/statements/0x${"11".repeat(32)}`, "api/feasts/[id]/statements/[targetId].ts"],
-  ["/api/dev/config", "api/dev/config.ts"],
-])("Vercel serves %s from %s", (path, file) => {
-  expect(routeFileFor(path)).toBe(file);
+  ["/api/me", "/api/me"],
+  ["/api/burrows", "/api/burrows"],
+  [`/api/burrows/${id}`, "/api/burrows/:id"],
+  [`/api/burrows/${id}/removals`, "/api/burrows/:id/:action(feasts|join|leave|members|removals)"],
+  [`/api/feasts/${id}/statements/0x${"11".repeat(32)}`, "/api/feasts/:id/statements/:targetId"],
+  ["/api/dev/config", "/api/dev/:control(config|release-key|seed|time)"],
+])("Vercel sends %s to the function through %s", (path, source) => {
+  expect(rewriteFor(path)).toBe(source);
 });
 
 test.each([
@@ -28,12 +32,12 @@ test.each([
   `/api/burrows/${id}/unfiled`,
   "/api/tsconfig",
   "/api/dev/result-transaction",
-])("no route file serves %s", (path) => {
-  expect(routeFileFor(path)).toBeUndefined();
+])("no rewrite serves %s", (path) => {
+  expect(rewriteFor(path)).toBeUndefined();
 });
 
-test("an answer from a path with no route file is reported when the test closes, and a refusal is left to the test", async () => {
-  const served = routeFileCheck();
+test("an answer from a path with no rewrite is reported when the test closes, and a refusal is left to the test", async () => {
+  const served = routeCheck();
   await served.through(answering(201))({
     method: "POST",
     path: `/api/burrows/${id}/removals?retry=1`,
@@ -41,12 +45,12 @@ test("an answer from a path with no route file is reported when the test closes,
   await served.through(answering(404))({ method: "GET", path: "/api/unfiled" });
   expect(() => served.verify()).not.toThrow();
 
-  const unserved = routeFileCheck(),
+  const unserved = routeCheck(),
     unfiled = { method: "POST", path: `/api/burrows/${id}/unfiled` };
   await expect(unserved.through(answering(200))(unfiled)).resolves.toMatchObject({ status: 200 });
   await unserved.through(answering(200))(unfiled);
   expect(() => unserved.verify()).toThrow(
-    `Vercel would answer with a 404 of its own: POST /api/burrows/${id}/unfiled. Add the route file`
+    `Vercel would answer with a 404 of its own: POST /api/burrows/${id}/unfiled. Add the rewrite`
   );
 });
 

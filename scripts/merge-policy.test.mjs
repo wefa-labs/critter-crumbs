@@ -114,7 +114,7 @@ test("the files whose tier matters most land in it", () => {
     sensitive: [
       "packages/shared/src/copy.ts",
       "packages/api/src/http.ts",
-      "api/me.ts",
+      "api/index.ts",
       ".agents/merge-policy.json",
       ".agents/policy.json",
       ".agents/adapter.md",
